@@ -44,7 +44,7 @@ public sealed interface Behaviourpack extends Artifact {
    * @return the directory accepting behaviour packs in that World
    */
   @Place(NAMESPACES)
-  @Applies(to = {"bedrock:vanilla", "bedrock:endstone"})
+  @Applies(to = {"minecraft-bedrock:vanilla", "minecraft-bedrock:endstone"})
   static Node.Directory placeNamespaces(@NonNull Place.Context context) {
     return context.head().directory("behavior_packs");
   }
@@ -57,7 +57,7 @@ public sealed interface Behaviourpack extends Artifact {
    * @return the directory accepting behaviour packs
    */
   @Place
-  @Applies(to = "bedrock:nukkit-mot")
+  @Applies(to = "minecraft-bedrock:nukkit-mot")
   static Node.Directory placeRoot(@NonNull Place.Context context) {
     return context.head().directory("behaviour_packs");
   }
@@ -79,10 +79,10 @@ public sealed interface Behaviourpack extends Artifact {
    * @throws IOException when the pack cannot be read
    */
   @Install
-  @Applies(to = {"bedrock:vanilla", "bedrock:endstone"})
+  @Applies(to = {"minecraft-bedrock:vanilla", "minecraft-bedrock:endstone"})
   default Set<Image<?>> install(@NonNull Install.Context context) throws IOException {
     Manifest manifest = Manifest.in(source().as(Archive::of));
-    return context.head().directory(artifactId().id().toString()).receive(manifest.folder());
+    return context.head().directory(artifactId().uuid().toString()).receive(manifest.folder());
   }
 
   /**
@@ -105,10 +105,10 @@ public sealed interface Behaviourpack extends Artifact {
    * @throws IOException when the pack cannot be read
    */
   @Install
-  @Applies(to = "bedrock:nukkit-mot")
+  @Applies(to = "minecraft-bedrock:nukkit-mot")
   default Set<Image<?>> installUnpacked(@NonNull Install.Context context) throws IOException {
     Manifest manifest = Manifest.Numbered.in(source().as(Archive::of));
-    return context.head().directory(artifactId().id().toString()).receive(manifest.folder());
+    return context.head().directory(artifactId().uuid().toString()).receive(manifest.folder());
   }
 
   /**

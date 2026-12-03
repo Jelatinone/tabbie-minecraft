@@ -1,7 +1,11 @@
 package cat.tabbie.minecraft.distribution.java;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.List;
 import java.util.Set;
 
+import cat.tabbie.sdk.catalog.Catalog;
 import cat.tabbie.sdk.distribution.Distributable;
 import cat.tabbie.sdk.distribution.Distribution;
 import cat.tabbie.sdk.meta.action.Base;
@@ -17,23 +21,34 @@ import cat.tabbie.sdk.tree.Rule;
 import lombok.NonNull;
 
 /**
- * The base of every Java Edition distribution, registered as their group,
- * {@code java:base}. Game versions and concrete runtime releases are
- * described and resolved separately from these stateless family values. It
- * gives every Java Cat's root its permissions, and places what every Java
+ * The base of every Java Edition distribution, registered as
+ * {@code minecraft-java:base}, so a declaration naming it names all of them.
+ * Every Java distribution reads its catalog: Mojang's releases and snapshots.
+ * It gives every Java Cat's root its permissions, and places what every Java
  * distribution keeps in the same place: its Worlds and its own files.
  */
-@Registered("java:base")
+@Registered("minecraft-java:base")
 public interface Java extends Distribution {
 
-  @Override
-  default Set<Environment> environments() {
-    return Set.of(Environment.CLIENT, Environment.SERVER);
-  }
-
-  @Override
-  default boolean applicable(@NonNull Version version) {
-    return Version.Java.applicable(version);
+  /**
+   * Lists every Java Edition version, oldest first, from the catalog bundled with
+   * this module, {@code versions.json} beside this type.
+   *
+   * @return the versions, in release order
+   * @throws IllegalStateException when the bundled catalog is missing or
+   *                               can't be read
+   */
+  @Catalog
+  static List<Version> versions() {
+    InputStream json = Java.class.getResourceAsStream("versions.json");
+    if (json == null) {
+      throw new IllegalStateException("Java's bundled catalog, versions.json, is missing.");
+    }
+    try {
+      return Version.read(json);
+    } catch (IOException exception) {
+      throw new IllegalStateException("Java's bundled catalog, versions.json, can't be read.", exception);
+    }
   }
 
   /**
@@ -44,7 +59,7 @@ public interface Java extends Distribution {
    * @return every permission
    */
   @Base
-  @Applies(to = "java:base")
+  @Applies(to = "minecraft-java:base")
   static Set<Rule.Permission> base(@NonNull Base.Context context) {
     return Set.of(Rule.Permission.values());
   }
@@ -58,7 +73,7 @@ public interface Java extends Distribution {
    */
   @Place
   @Subject(Namespace.class)
-  @Applies(to = "java:base", environments = Environment.CLIENT)
+  @Applies(to = "minecraft-java:base", environments = Environment.CLIENT)
   static Node.Directory placeSavesRoot(@NonNull Place.Context context) {
     return context.head().directory("saves");
   }
@@ -72,7 +87,7 @@ public interface Java extends Distribution {
    */
   @Place
   @Subject(Namespace.class)
-  @Applies(to = "java:base", environments = Environment.SERVER)
+  @Applies(to = "minecraft-java:base", environments = Environment.SERVER)
   static Node.Directory placeLevelsRoot(@NonNull Place.Context context) {
     return context.head();
   }
@@ -86,7 +101,7 @@ public interface Java extends Distribution {
    */
   @Place
   @Subject(Distributable.class)
-  @Applies(to = "java:base", environments = Environment.CLIENT)
+  @Applies(to = "minecraft-java:base", environments = Environment.CLIENT)
   static Node.Directory placeVersionsRoot(@NonNull Place.Context context) {
     return context.head().directory("versions");
   }
@@ -100,7 +115,7 @@ public interface Java extends Distribution {
    */
   @Place
   @Subject(Distributable.class)
-  @Applies(to = "java:base", environments = Environment.SERVER)
+  @Applies(to = "minecraft-java:base", environments = Environment.SERVER)
   static Node.Directory placeServerRoot(@NonNull Place.Context context) {
     return context.head();
   }

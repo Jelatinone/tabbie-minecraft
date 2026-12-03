@@ -50,7 +50,7 @@ lombok {
 
 dependencies {
   api("cat.tabbie:tabbie-sdk:${sdkVersion}")
-  
+
   annotationProcessor("cat.tabbie:tabbie-sdk:${sdkVersion}")
 }
 

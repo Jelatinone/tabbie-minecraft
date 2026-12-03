@@ -20,7 +20,7 @@ import lombok.NonNull;
  * directories.
  */
 @Registered
-@Applies(to = "java:base")
+@Applies(to = "minecraft-java:base")
 public sealed interface Datapack extends Artifact {
 
   /**

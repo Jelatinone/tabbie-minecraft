@@ -17,7 +17,7 @@ import lombok.NonNull;
  * distribution; support for one loader does not imply support for another.
  */
 @Registered
-@Applies(to = "java:launcher")
+@Applies(to = "minecraft-java:launcher")
 public sealed interface Mod extends Artifact {
 
   /**

@@ -18,7 +18,7 @@ import lombok.NonNull;
  * another.
  */
 @Registered
-@Applies(to = {"java:manager", "bedrock:manager"})
+@Applies(to = {"minecraft-java:manager", "minecraft-bedrock:manager"})
 public sealed interface Plugin extends Artifact {
 
   /**

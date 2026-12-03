@@ -26,7 +26,7 @@ import lombok.NonNull;
  * CurseForge's, need an importer rather than this artifact.
  */
 @Registered
-@Applies(to = {"java:vanilla", "java:launcher", "bedrock:base"})
+@Applies(to = {"minecraft-java:vanilla", "minecraft-java:launcher", "minecraft-bedrock:base"})
 public sealed interface Modpack extends Artifact {
 
   /**

@@ -1,36 +1,10 @@
 package cat.tabbie.minecraft.distribution.java;
 
-import cat.tabbie.sdk.distribution.Distribution;
 import cat.tabbie.sdk.meta.registry.Registered;
-import lombok.AccessLevel;
-import lombok.experimental.FieldDefaults;
 
 /**
- * Unmodified Java Edition runtimes.
+ * The unmodified Java Edition game. Registered as {@code minecraft-java:vanilla}; never instantiated.
  */
-@Registered
-@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
-public enum Vanilla implements Java {
-
-  /**
-   * Vanilla
-   */
-  VANILLA("java:vanilla");
-
-  String id;
-
-  /**
-   * Vanilla constructor
-   *
-   * @param id identifier
-   */
-  Vanilla(String id) {
-    Distribution.validate(id);
-    this.id = id;
-  }
-
-  @Override
-  public String id() {
-    return id;
-  }
+@Registered("minecraft-java:vanilla")
+public interface Vanilla extends Java {
 }

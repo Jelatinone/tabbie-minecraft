@@ -31,7 +31,7 @@ public sealed interface Resourcepack extends Artifact {
    * alone.
    */
   @Registered
-  @Applies(to = "java:base", environments = CLIENT)
+  @Applies(to = "minecraft-java:base", environments = CLIENT)
   sealed interface Java extends Resourcepack {
 
     /**
@@ -98,7 +98,7 @@ public sealed interface Resourcepack extends Artifact {
      * @return the directory accepting Bedrock resource packs
      */
     @Place
-    @Applies(to = "bedrock:base")
+    @Applies(to = "minecraft-bedrock:base")
     static Node.Directory placeRoot(@NonNull Place.Context context) {
       return context.head().directory("resource_packs");
     }
@@ -119,10 +119,10 @@ public sealed interface Resourcepack extends Artifact {
      * @throws IOException when the pack cannot be read
      */
     @Install
-    @Applies(to = {"bedrock:vanilla", "bedrock:endstone"})
+    @Applies(to = {"minecraft-bedrock:vanilla", "minecraft-bedrock:endstone"})
     default Set<Image<?>> install(@NonNull Install.Context context) throws IOException {
       Manifest manifest = Manifest.in(source().as(Archive::of));
-      return context.head().directory(artifactId().id().toString()).receive(manifest.folder());
+      return context.head().directory(artifactId().uuid().toString()).receive(manifest.folder());
     }
 
     /**
@@ -142,10 +142,10 @@ public sealed interface Resourcepack extends Artifact {
      * @throws IOException when the pack cannot be read
      */
     @Install
-    @Applies(to = {"bedrock:cloudburst", "bedrock:nukkit-mot"})
+    @Applies(to = {"minecraft-bedrock:cloudburst", "minecraft-bedrock:nukkit-mot"})
     default Set<Image<?>> installUnpacked(@NonNull Install.Context context) throws IOException {
       Manifest manifest = Manifest.Numbered.in(source().as(Archive::of));
-      return context.head().directory(artifactId().id().toString()).receive(manifest.folder());
+      return context.head().directory(artifactId().uuid().toString()).receive(manifest.folder());
     }
 
     /**
@@ -168,10 +168,10 @@ public sealed interface Resourcepack extends Artifact {
      * @throws IOException when the pack cannot be read
      */
     @Install
-    @Applies(to = {"bedrock:cloudburst-nukkit", "bedrock:power-nukkit"})
+    @Applies(to = {"minecraft-bedrock:cloudburst-nukkit", "minecraft-bedrock:power-nukkit"})
     default Set<Image<?>> installArchived(@NonNull Install.Context context) throws IOException {
       Manifest.Numbered.in(source().as(Archive::of), 1);
-      return context.head().receive(source(), String.format("%s.mcpack", artifactId().id()));
+      return context.head().receive(source(), String.format("%s.mcpack", artifactId().uuid()));
     }
 
     /**
