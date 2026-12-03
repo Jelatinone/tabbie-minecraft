@@ -6,6 +6,8 @@ import java.util.UUID;
 
 import cat.tabbie.sdk.failure.Reason;
 import cat.tabbie.sdk.failure.Refusal;
+import cat.tabbie.sdk.form.Archive;
+import cat.tabbie.sdk.form.Form;
 import cat.tabbie.sdk.form.Json;
 import cat.tabbie.sdk.tree.Shape;
 import lombok.AccessLevel;
@@ -19,10 +21,13 @@ import tools.jackson.databind.JsonNode;
  * packs and world templates all carry one, and the folder it lies in holds the
  * pack's files. Its version is three numbers, or a version string in newer
  * manifest formats; a distribution that reads only numbers reads its packs'
- * manifests as {@link Numbered}.
+ * manifests as {@link Numbered}, and one that reads only archives as
+ * {@link Archived}. A pack's folder read as a manifest is read through the
+ * one manifest it holds, so a shape holding unpacked packs reads each folder
+ * as one.
  */
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
-public sealed class Manifest extends Json permits Manifest.Numbered {
+public sealed class Manifest extends Json permits Manifest.Numbered, Manifest.Archived {
 
   /**
    * The file a pack's manifest is named.
@@ -40,16 +45,21 @@ public sealed class Manifest extends Json permits Manifest.Numbered {
   }
 
   /**
-   * Reads a pack's manifest.
+   * Reads a pack's manifest: the file itself, or the one a pack's folder
+   * holds anywhere beneath it.
    *
-   * @param shape the manifest file
+   * @param shape the manifest file, or the pack's folder
    * @return the manifest
    * @throws Refusal     with {@link Reason.Content.Unreadable} when the file
    *                     is not JSON, or {@link Reason.Content.Malformed} when
-   *                     its header does not declare a uuid and a version
+   *                     its header does not declare a uuid and a version, or
+   *                     a folder holds no manifest or several
    * @throws IOException when the file cannot be read
    */
   public static Manifest of(@NonNull Shape shape) throws IOException {
+    if (shape instanceof Shape.Directory pack) {
+      return in(pack);
+    }
     JsonNode tree = read(shape, Manifest.class);
     JsonNode header = tree.path("header");
     UUID uuid;
@@ -159,9 +169,10 @@ public sealed class Manifest extends Json permits Manifest.Numbered {
     }
 
     /**
-     * Reads a pack's manifest, when it writes the version as three numbers.
+     * Reads a pack's manifest, the file itself or the one a pack's folder
+     * holds, when it writes the version as three numbers.
      *
-     * @param shape the manifest file
+     * @param shape the manifest file, or the pack's folder
      * @return the manifest
      * @throws Refusal     with {@link Reason.Content.Unsupported} when the
      *                     version is a string, or as {@link Manifest#of(Shape)}
@@ -169,6 +180,9 @@ public sealed class Manifest extends Json permits Manifest.Numbered {
      * @throws IOException when the file cannot be read
      */
     public static Numbered of(@NonNull Shape shape) throws IOException {
+      if (shape instanceof Shape.Directory pack) {
+        return in(pack);
+      }
       Manifest manifest = Manifest.of(shape);
       if (manifest.version.isString()) {
         throw new Refusal(new Reason.Content.Unsupported(shape, Numbered.class,
@@ -204,6 +218,34 @@ public sealed class Manifest extends Json permits Manifest.Numbered {
      */
     public static Numbered in(@NonNull Shape.Directory pack, int depth) throws IOException {
       return find(pack, depth).as(Numbered::of);
+    }
+  }
+
+  /**
+   * A pack kept as the archive it is, such as an {@code .mcpack}, read through
+   * its manifest, as distributions that load only archives need: the manifest
+   * lies at the archive's root or one folder down, and writes its version as
+   * three numbers.
+   */
+  @Form.Extension("mcpack")
+  public static final class Archived extends Manifest {
+
+    private Archived(Manifest manifest) {
+      super(manifest.shape(), manifest.tree(), manifest.uuid, manifest.version);
+    }
+
+    /**
+     * Reads a pack archive's manifest.
+     *
+     * @param shape the pack's archive
+     * @return the manifest
+     * @throws Refusal     as reading the archive as an {@link Archive}
+     *                     refuses, or as {@link Numbered#in(Shape.Directory, int)}
+     *                     refuses when the manifest lies deeper than one folder
+     * @throws IOException when the archive cannot be read
+     */
+    public static Archived of(@NonNull Shape shape) throws IOException {
+      return new Archived(Numbered.in(shape.as(Archive::of), 1));
     }
   }
 }

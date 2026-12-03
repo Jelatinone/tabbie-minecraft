@@ -1,32 +1,23 @@
 package cat.tabbie.minecraft.content;
 
-import static cat.tabbie.sdk.meta.action.Closure.NAMESPACES;
-
-import java.io.IOException;
-import java.util.Set;
-
+import cat.tabbie.minecraft.distribution.bedrock.World;
 import cat.tabbie.sdk.content.Artifact;
-import cat.tabbie.sdk.failure.Reason;
-import cat.tabbie.sdk.failure.Refusal;
-import cat.tabbie.sdk.form.Archive;
-import cat.tabbie.sdk.meta.action.Install;
-import cat.tabbie.sdk.meta.action.Place;
-import cat.tabbie.sdk.meta.attribute.Applies;
-import cat.tabbie.sdk.meta.registry.Registered;
-import cat.tabbie.sdk.revision.Image;
-import cat.tabbie.sdk.tree.Node;
+import cat.tabbie.sdk.moment.Install;
+import cat.tabbie.sdk.registry.Registered;
+import cat.tabbie.sdk.shape.Shaped;
+import cat.tabbie.sdk.target.Applies;
 import lombok.NonNull;
 
 /**
  * Bedrock behaviour content, which changes how a game plays. Each
- * distribution loads packs in its own way, so a pack is placed and installed
- * in one of two:
+ * distribution loads packs in its own way, so a pack installs in one of two,
+ * a group each:
  * <ul>
  * <li>vanilla Bedrock and Endstone load a behaviour pack from a World, so the
- * pack is placed in every World and unpacked into each;</li>
+ * pack is unpacked into every World ({@link Unpacked});</li>
  * <li>Nukkit-MOT loads every behaviour pack it holds for the whole Cat, from
- * one directory at its root, so the pack is unpacked there alone, once its
- * manifest is found to write its version as numbers.</li>
+ * one folder at its root, so the pack is unpacked there alone, once its
+ * manifest is found to write its version as numbers ({@link Numbered}).</li>
  * </ul>
  * The other Bedrock servers load none, so no install applies to them. Vanilla
  * Bedrock and Endstone load a World's pack only once its pack list names it;
@@ -37,78 +28,36 @@ import lombok.NonNull;
 public sealed interface Behaviourpack extends Artifact {
 
   /**
-   * Places behaviour packs in each World's {@code behavior_packs/}, on
-   * vanilla Bedrock and Endstone. Core calls it once for each World.
-   *
-   * @param context the head of one World
-   * @return the directory accepting behaviour packs in that World
+   * Packs unpacked into each World, on vanilla Bedrock and Endstone.
    */
-  @Place(NAMESPACES)
   @Applies(to = {"minecraft-bedrock:vanilla", "minecraft-bedrock:endstone"})
-  static Node.Directory placeNamespaces(@NonNull Place.Context context) {
-    return context.head().directory("behavior_packs");
+  interface Unpacked {
+
+    /**
+     * Each pack unpacked into a folder of its own in a World's
+     * {@code behavior_packs/}, named as its file. It is laid out inside each
+     * World, so every World gets it.
+     */
+    @Install
+    @Shaped(value = {"behavior_packs", "%s"}, in = World.class)
+    interface Packs extends Shaped.Folders.Of<Manifest> {
+    }
   }
 
   /**
-   * Places behaviour packs in {@code behaviour_packs/} at the root, on
-   * Nukkit-MOT, which loads them for the whole Cat.
-   *
-   * @param context the Cat's root
-   * @return the directory accepting behaviour packs
+   * Packs unpacked for the whole Cat, on Nukkit-MOT.
    */
-  @Place
   @Applies(to = "minecraft-bedrock:nukkit-mot")
-  static Node.Directory placeRoot(@NonNull Place.Context context) {
-    return context.head().directory("behaviour_packs");
-  }
+  interface Numbered {
 
-  /**
-   * Unpacks the pack into a World, into a directory of its own, named by its
-   * artifact identity, beneath the World's directory accepting behaviour
-   * packs, so two packs never collide, on vanilla Bedrock and Endstone. Core
-   * calls it once for each World. Only the folder holding the pack's
-   * {@link Manifest manifest} is unpacked, so a pack wrapped in a folder of
-   * its own unpacks as if it were not.
-   *
-   * @param context the directory accepting behaviour packs in one World
-   * @return images placing the pack's files
-   * @throws Refusal     with {@link Reason.Content.Malformed} when the pack
-   *                     does not hold exactly one manifest, or its manifest
-   *                     declares no identity, or as reading the pack as an
-   *                     {@link Archive} refuses
-   * @throws IOException when the pack cannot be read
-   */
-  @Install
-  @Applies(to = {"minecraft-bedrock:vanilla", "minecraft-bedrock:endstone"})
-  default Set<Image<?>> install(@NonNull Install.Context context) throws IOException {
-    Manifest manifest = Manifest.in(source().as(Archive::of));
-    return context.head().directory(artifactId().uuid().toString()).receive(manifest.folder());
-  }
-
-  /**
-   * Unpacks the pack into a directory of its own, named by its artifact
-   * identity, beneath the directory accepting behaviour packs, on Nukkit-MOT.
-   * It loads every behaviour pack it holds for the whole Cat, so no World is
-   * needed. Only the folder holding the pack's manifest is unpacked, so a pack
-   * wrapped in folders of its own unpacks as if it were not. The manifest is
-   * read first, so a pack the server could not load is refused before
-   * anything is placed.
-   *
-   * @param context the directory accepting behaviour packs in the Cat
-   * @return images placing the pack's files
-   * @throws Refusal     with {@link Reason.Content.Malformed} when the pack
-   *                     does not hold exactly one manifest, or its manifest
-   *                     declares no identity,
-   *                     {@link Reason.Content.Unsupported} when the manifest
-   *                     writes the pack's version as a string, or as reading
-   *                     the pack as an {@link Archive} refuses
-   * @throws IOException when the pack cannot be read
-   */
-  @Install
-  @Applies(to = "minecraft-bedrock:nukkit-mot")
-  default Set<Image<?>> installUnpacked(@NonNull Install.Context context) throws IOException {
-    Manifest manifest = Manifest.Numbered.in(source().as(Archive::of));
-    return context.head().directory(artifactId().uuid().toString()).receive(manifest.folder());
+    /**
+     * Each pack unpacked into a folder of its own in {@code behaviour_packs/}
+     * at the root, named as its file.
+     */
+    @Install
+    @Shaped({"behaviour_packs", "%s"})
+    interface Packs extends Shaped.Folders.Of<Manifest.Numbered> {
+    }
   }
 
   /**

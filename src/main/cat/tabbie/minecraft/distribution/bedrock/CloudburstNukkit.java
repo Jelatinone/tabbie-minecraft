@@ -1,6 +1,6 @@
 package cat.tabbie.minecraft.distribution.bedrock;
 
-import cat.tabbie.sdk.meta.registry.Registered;
+import cat.tabbie.sdk.registry.Registered;
 
 /**
  * CloudburstMC's Nukkit. Registered as {@code minecraft-bedrock:cloudburst-nukkit}; never instantiated.

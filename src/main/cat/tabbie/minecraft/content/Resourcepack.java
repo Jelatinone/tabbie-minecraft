@@ -2,19 +2,12 @@ package cat.tabbie.minecraft.content;
 
 import static cat.tabbie.sdk.target.Environment.CLIENT;
 
-import java.io.IOException;
-import java.util.Set;
-
 import cat.tabbie.sdk.content.Artifact;
-import cat.tabbie.sdk.failure.Reason;
-import cat.tabbie.sdk.failure.Refusal;
 import cat.tabbie.sdk.form.Archive;
-import cat.tabbie.sdk.meta.action.Install;
-import cat.tabbie.sdk.meta.action.Place;
-import cat.tabbie.sdk.meta.attribute.Applies;
-import cat.tabbie.sdk.meta.registry.Registered;
-import cat.tabbie.sdk.revision.Image;
-import cat.tabbie.sdk.tree.Node;
+import cat.tabbie.sdk.moment.Install;
+import cat.tabbie.sdk.registry.Registered;
+import cat.tabbie.sdk.shape.Shaped;
+import cat.tabbie.sdk.target.Applies;
 import lombok.NonNull;
 
 /**
@@ -26,7 +19,7 @@ import lombok.NonNull;
 public sealed interface Resourcepack extends Artifact {
 
   /**
-   * Java resource content, placed as one file where a client accepts it.
+   * Java resource content, installed as one file where a client accepts it.
    * Servers deliver resource packs themselves, so it installs on clients
    * alone.
    */
@@ -35,28 +28,12 @@ public sealed interface Resourcepack extends Artifact {
   sealed interface Java extends Resourcepack {
 
     /**
-     * Places Java resource packs in {@code resourcepacks/} at the root, on
-     * every Java client.
-     *
-     * @param context the Cat's root
-     * @return the directory accepting Java resource packs
-     */
-    @Place
-    static Node.Directory placeRoot(@NonNull Place.Context context) {
-      return context.head().directory("resourcepacks");
-    }
-
-    /**
-     * Places the pack as one file named after its source, at its head: the
-     * directory accepting Java resource packs, on every Java client.
-     *
-     * @param context the directory accepting Java resource packs
-     * @return images placing the pack
-     * @throws IOException when the pack's source cannot be described
+     * Each pack in {@code resourcepacks/} at the root, as the zip it is, named
+     * as its file, on every Java client.
      */
     @Install
-    default Set<Image<?>> install(@NonNull Install.Context context) throws IOException {
-      return context.head().receive(source());
+    @Shaped({"resourcepacks", "%s"})
+    interface Packs extends Shaped.Files.Of<Archive> {
     }
 
     /**
@@ -70,108 +47,75 @@ public sealed interface Resourcepack extends Artifact {
   }
 
   /**
-   * Bedrock resource content. Its files are available to the whole Cat, in the
-   * directory accepting them. Each distribution loads packs in its own way, so
-   * a pack installs in one of three:
+   * Bedrock resource content. Its files are available to the whole Cat, in
+   * {@code resource_packs/} at the root. Each distribution loads packs in its
+   * own way, so a pack installs in one of three, a group each:
    * <ul>
    * <li>vanilla Bedrock and Endstone load a pack from a folder, so the pack is
-   * unpacked;</li>
+   * unpacked ({@link Unpacked});</li>
    * <li>Nukkit-MOT and Cloudburst Server load a pack from a folder too, but
-   * read only a version written as numbers;</li>
+   * read only a version written as numbers ({@link Numbered});</li>
    * <li>Cloudburst Nukkit and PowerNukkitX load only archives, so the pack is
-   * placed as the archive it is.</li>
+   * placed as the archive it is ({@link Archived}).</li>
    * </ul>
-   * None of the last four reads a pack whose {@link Manifest manifest} writes
-   * its version as a string, so such a pack is refused there before anything
-   * is placed. Vanilla Bedrock and Endstone send a World only the packs its
-   * pack list names; that list is kept consistent with the packs present by
-   * its own form, not by the install.
+   * Each install shape reads the pack in the form those servers read, so a
+   * pack one of them could not load, such as one whose {@link Manifest
+   * manifest} writes its version as a string, is refused before anything is
+   * placed. Vanilla Bedrock and Endstone send a World only the packs its pack
+   * list names; that list is kept consistent with the packs present by its
+   * own form, not by the install.
    */
   @Registered
   sealed interface Bedrock extends Resourcepack {
 
     /**
-     * Places Bedrock resource packs in {@code resource_packs/} at the root, on
-     * every Bedrock distribution.
-     *
-     * @param context the Cat's root
-     * @return the directory accepting Bedrock resource packs
+     * Unpacked packs, on vanilla Bedrock and Endstone.
      */
-    @Place
-    @Applies(to = "minecraft-bedrock:base")
-    static Node.Directory placeRoot(@NonNull Place.Context context) {
-      return context.head().directory("resource_packs");
-    }
-
-    /**
-     * Unpacks the pack into a directory of its own, named by its artifact
-     * identity, beneath the directory accepting Bedrock resource packs, on
-     * vanilla Bedrock and Endstone. Only the folder holding the pack's
-     * manifest is unpacked, so a pack wrapped in a folder of its own unpacks
-     * as if it were not.
-     *
-     * @param context the directory accepting Bedrock resource packs
-     * @return images placing the pack's files
-     * @throws Refusal     with {@link Reason.Content.Malformed} when the pack
-     *                     does not hold exactly one manifest, or its manifest
-     *                     declares no identity, or as reading the pack as an
-     *                     {@link Archive} refuses
-     * @throws IOException when the pack cannot be read
-     */
-    @Install
     @Applies(to = {"minecraft-bedrock:vanilla", "minecraft-bedrock:endstone"})
-    default Set<Image<?>> install(@NonNull Install.Context context) throws IOException {
-      Manifest manifest = Manifest.in(source().as(Archive::of));
-      return context.head().directory(artifactId().uuid().toString()).receive(manifest.folder());
+    interface Unpacked {
+
+      /**
+       * Each pack unpacked into a folder of its own, named as its file. Only
+       * the folder holding its manifest is unpacked, so a pack wrapped in a
+       * folder of its own unpacks as if it were not.
+       */
+      @Install
+      @Shaped({"resource_packs", "%s"})
+      interface Packs extends Shaped.Folders.Of<Manifest> {
+      }
     }
 
     /**
-     * Unpacks the pack into a directory of its own, named by its artifact
-     * identity, beneath the directory accepting Bedrock resource packs, on
-     * Nukkit-MOT and Cloudburst Server. The manifest is read first, so a pack
-     * the server could not load is refused before anything is placed.
-     *
-     * @param context the directory accepting Bedrock resource packs
-     * @return images placing the pack's files
-     * @throws Refusal     with {@link Reason.Content.Malformed} when the pack
-     *                     does not hold exactly one manifest, or its manifest
-     *                     declares no identity,
-     *                     {@link Reason.Content.Unsupported} when the manifest
-     *                     writes the pack's version as a string, or as reading
-     *                     the pack as an {@link Archive} refuses
-     * @throws IOException when the pack cannot be read
+     * Unpacked packs whose version is written as numbers, on Nukkit-MOT and
+     * Cloudburst Server.
      */
-    @Install
     @Applies(to = {"minecraft-bedrock:cloudburst", "minecraft-bedrock:nukkit-mot"})
-    default Set<Image<?>> installUnpacked(@NonNull Install.Context context) throws IOException {
-      Manifest manifest = Manifest.Numbered.in(source().as(Archive::of));
-      return context.head().directory(artifactId().uuid().toString()).receive(manifest.folder());
+    interface Numbered {
+
+      /**
+       * Each pack unpacked into a folder of its own, named as its file.
+       */
+      @Install
+      @Shaped({"resource_packs", "%s"})
+      interface Packs extends Shaped.Folders.Of<Manifest.Numbered> {
+      }
     }
 
     /**
-     * Places the pack as one archive, named by its artifact identity with the
-     * {@code .mcpack} extension, in the directory accepting Bedrock resource
-     * packs, on Cloudburst Nukkit and PowerNukkitX. They read the manifest only
-     * at the archive's root or one folder down, and only a version written as
-     * numbers, so the manifest is read first and a pack the server could not
-     * load is refused before anything is placed.
-     *
-     * @param context the directory accepting Bedrock resource packs
-     * @return images placing the archive
-     * @throws Refusal     with {@link Reason.Content.Malformed} when the pack
-     *                     does not hold exactly one manifest, or its manifest
-     *                     declares no identity,
-     *                     {@link Reason.Content.Unsupported} when the manifest
-     *                     lies deeper or writes the pack's version as a
-     *                     string, or as reading the pack as an {@link Archive}
-     *                     refuses
-     * @throws IOException when the pack cannot be read
+     * Archived packs, on Cloudburst Nukkit and PowerNukkitX, which read the
+     * manifest only at the archive's root or one folder down, and only a
+     * version written as numbers.
      */
-    @Install
     @Applies(to = {"minecraft-bedrock:cloudburst-nukkit", "minecraft-bedrock:power-nukkit"})
-    default Set<Image<?>> installArchived(@NonNull Install.Context context) throws IOException {
-      Manifest.Numbered.in(source().as(Archive::of), 1);
-      return context.head().receive(source(), String.format("%s.mcpack", artifactId().uuid()));
+    interface Archived {
+
+      /**
+       * Each pack as the archive it is, named as its file.
+       */
+      @Install
+      @Shaped({"resource_packs", "%s"})
+      interface Packs extends Shaped.Files.Of<Manifest.Archived> {
+      }
     }
 
     /**

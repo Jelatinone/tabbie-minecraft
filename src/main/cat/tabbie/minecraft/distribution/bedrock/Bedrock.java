@@ -3,30 +3,26 @@ package cat.tabbie.minecraft.distribution.bedrock;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
-import java.util.Set;
 
 import cat.tabbie.sdk.catalog.Catalog;
-import cat.tabbie.sdk.distribution.Distributable;
 import cat.tabbie.sdk.distribution.Distribution;
-import cat.tabbie.sdk.meta.action.Base;
-import cat.tabbie.sdk.meta.action.Place;
-import cat.tabbie.sdk.meta.attribute.Applies;
-import cat.tabbie.sdk.meta.attribute.Subject;
-import cat.tabbie.sdk.meta.registry.Registered;
+import cat.tabbie.sdk.form.Archive;
+import cat.tabbie.sdk.moment.Install;
+import cat.tabbie.sdk.registry.Registered;
+import cat.tabbie.sdk.shape.Collared;
+import cat.tabbie.sdk.shape.Shaped;
+import cat.tabbie.sdk.shape.Tracked;
+import cat.tabbie.sdk.target.Applies;
 import cat.tabbie.sdk.target.Environment;
 import cat.tabbie.sdk.target.Version;
-import cat.tabbie.sdk.tree.Namespace;
-import cat.tabbie.sdk.tree.Node;
-import cat.tabbie.sdk.tree.Rule;
-import lombok.NonNull;
 
 /**
  * The base of every Bedrock Edition distribution, registered as
  * {@code minecraft-bedrock:base}, so a declaration naming it names all of
  * them. Every Bedrock distribution reads its catalog: the Bedrock Dedicated
- * Server's releases and previews. It gives every Bedrock Cat's root its
- * permissions, and places what every Bedrock distribution keeps in the same
- * place: its Worlds and its own files.
+ * Server's releases and previews. Its shapes lay out what every Bedrock
+ * distribution keeps in the same place: its build, its server's settings and
+ * its Worlds.
  */
 @Registered("minecraft-bedrock:base")
 public interface Bedrock extends Distribution {
@@ -53,57 +49,37 @@ public interface Bedrock extends Distribution {
   }
 
   /**
-   * Gives a Bedrock Cat's root every permission, on every Bedrock
-   * distribution; places tighten from there.
-   *
-   * @param context the Cat's root
-   * @return every permission
+   * The build: its archive at the root, named as the release's file, as it is
+   * copied today. Unpacking it comes with Bedrock's own distributions.
    */
-  @Base
-  @Applies(to = "minecraft-bedrock:base")
-  static Set<Rule.Permission> base(@NonNull Base.Context context) {
-    return Set.of(Rule.Permission.values());
+  @Install
+  @Shaped("%s")
+  interface Release extends Shaped.File.Of<Archive> {
   }
 
   /**
-   * Places namespaces in {@code minecraftWorlds/}, where a Bedrock client
-   * keeps each World in a directory of its own.
-   *
-   * @param context the Cat's root
-   * @return the directory accepting namespaces
+   * A server's settings, {@code server.properties}, kept with the Coat.
    */
-  @Place
-  @Subject(Namespace.class)
-  @Applies(to = "minecraft-bedrock:base", environments = Environment.CLIENT)
-  static Node.Directory placeMinecraftWorldsRoot(@NonNull Place.Context context) {
-    return context.head().directory("minecraftWorlds");
+  @Shaped("server.properties")
+  @Tracked
+  @Applies(environments = Environment.SERVER)
+  interface ServerProperties extends Shaped.File {
   }
 
   /**
-   * Places namespaces in {@code worlds/}, where a Bedrock server keeps each
-   * World in a directory named by its {@code level-name}.
-   *
-   * @param context the Cat's root
-   * @return the directory accepting namespaces
+   * A server's Worlds: each a folder in {@code worlds/}, named by its Collar.
    */
-  @Place
-  @Subject(Namespace.class)
-  @Applies(to = "minecraft-bedrock:base", environments = Environment.SERVER)
-  static Node.Directory placeWorldsRoot(@NonNull Place.Context context) {
-    return context.head().directory("worlds");
+  @Shaped({"worlds", "%s"})
+  @Applies(environments = Environment.SERVER)
+  interface Worlds extends Shaped.Folders.Of<@Collared World> {
   }
 
   /**
-   * Places a release's distributables at the root, beside the files they run
-   * with.
-   *
-   * @param context the Cat's root
-   * @return the root, accepting distributables
+   * A client's Worlds: each a folder in {@code minecraftWorlds/}, named by its
+   * Collar.
    */
-  @Place
-  @Subject(Distributable.class)
-  @Applies(to = "minecraft-bedrock:base")
-  static Node.Directory placeReleaseRoot(@NonNull Place.Context context) {
-    return context.head();
+  @Shaped({"minecraftWorlds", "%s"})
+  @Applies(environments = Environment.CLIENT)
+  interface MinecraftWorlds extends Shaped.Folders.Of<@Collared World> {
   }
 }

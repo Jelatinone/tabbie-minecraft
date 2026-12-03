@@ -1,15 +1,12 @@
 package cat.tabbie.minecraft.content;
 
-import java.io.IOException;
-import java.util.Set;
-
 import cat.tabbie.sdk.content.Artifact;
-import cat.tabbie.sdk.meta.action.Install;
-import cat.tabbie.sdk.meta.action.Place;
-import cat.tabbie.sdk.meta.attribute.Applies;
-import cat.tabbie.sdk.meta.registry.Registered;
-import cat.tabbie.sdk.revision.Image;
-import cat.tabbie.sdk.tree.Node;
+import cat.tabbie.sdk.form.Archive;
+import cat.tabbie.sdk.moment.Install;
+import cat.tabbie.sdk.registry.Registered;
+import cat.tabbie.sdk.shape.Shaped;
+import cat.tabbie.sdk.shape.Tracked;
+import cat.tabbie.sdk.target.Applies;
 import lombok.NonNull;
 
 /**
@@ -22,28 +19,22 @@ import lombok.NonNull;
 public sealed interface Plugin extends Artifact {
 
   /**
-   * Places plugins in {@code plugins/} at the root, on every Java or Bedrock
-   * plugin server.
-   *
-   * @param context the Cat's root
-   * @return the directory accepting plugins
+   * The plugins folder at the root, on every Java or Bedrock plugin server.
+   * Plugins write their settings beside their jars, so it is kept with the
+   * Coat.
    */
-  @Place
-  static Node.Directory placeRoot(@NonNull Place.Context context) {
-    return context.head().directory("plugins");
-  }
+  @Shaped("plugins")
+  @Tracked
+  interface Plugins extends Shaped.Folder {
 
-  /**
-   * Places the plugin as one file named after its source, at its head: the
-   * directory accepting plugins, on every Java or Bedrock plugin server.
-   *
-   * @param context the directory accepting plugins
-   * @return images placing the plugin
-   * @throws IOException when the plugin's source cannot be described
-   */
-  @Install
-  default Set<Image<?>> install(@NonNull Install.Context context) throws IOException {
-    return context.head().receive(source());
+    /**
+     * Each plugin's jar, named as its file. The jars come from the lock, not
+     * the Coat.
+     */
+    @Install
+    @Shaped(value = "%s", extension = "jar")
+    interface Jars extends Shaped.Files.Of<Archive> {
+    }
   }
 
   /**

@@ -1,22 +1,17 @@
 package cat.tabbie.minecraft.content;
 
-import static cat.tabbie.sdk.meta.action.Closure.NAMESPACES;
-
-import java.io.IOException;
-import java.util.Set;
-
+import cat.tabbie.minecraft.distribution.java.World;
 import cat.tabbie.sdk.content.Artifact;
-import cat.tabbie.sdk.meta.action.Install;
-import cat.tabbie.sdk.meta.action.Place;
-import cat.tabbie.sdk.meta.attribute.Applies;
-import cat.tabbie.sdk.meta.registry.Registered;
-import cat.tabbie.sdk.revision.Image;
-import cat.tabbie.sdk.tree.Node;
+import cat.tabbie.sdk.form.Archive;
+import cat.tabbie.sdk.moment.Install;
+import cat.tabbie.sdk.registry.Registered;
+import cat.tabbie.sdk.shape.Shaped;
+import cat.tabbie.sdk.target.Applies;
 import lombok.NonNull;
 
 /**
- * Java world data content, which belongs to a World and is placed in every
- * World. Constructors do not inspect pack metadata or discover world
+ * Java world data content, which belongs to a World and is installed in
+ * every World. Constructors do not inspect pack metadata or discover world
  * directories.
  */
 @Registered
@@ -24,31 +19,15 @@ import lombok.NonNull;
 public sealed interface Datapack extends Artifact {
 
   /**
-   * Places datapacks in each World's {@code datapacks/}, on every Java
-   * distribution. Core calls it once for each World.
-   *
-   * @param context the head of one World
-   * @return the directory accepting datapacks in that World
-   */
-  @Place(NAMESPACES)
-  static Node.Directory placeNamespaces(@NonNull Place.Context context) {
-    return context.head().directory("datapacks");
-  }
-
-  /**
-   * Places the datapack as one file named after its source in a World, at its
-   * head: the World's directory accepting datapacks, on every Java
-   * distribution. Core calls it once for each World. The game loads a zipped
-   * datapack as it is, and unpacking one wrapped in a folder of its own would
-   * bury its {@code pack.mcmeta} too deep to load.
-   *
-   * @param context the directory accepting datapacks in one World
-   * @return images placing the datapack
-   * @throws IOException when the datapack's source cannot be described
+   * Each datapack in a World's {@code datapacks/}, as the zip it is, named as
+   * its file, on every Java distribution. It is laid out inside each World, so
+   * every World gets it. The game loads a zipped datapack as it is, and
+   * unpacking one wrapped in a folder of its own would bury its
+   * {@code pack.mcmeta} too deep to load.
    */
   @Install
-  default Set<Image<?>> install(@NonNull Install.Context context) throws IOException {
-    return context.head().receive(source());
+  @Shaped(value = {"datapacks", "%s"}, in = World.class)
+  interface Datapacks extends Shaped.Files.Of<Archive> {
   }
 
   /**

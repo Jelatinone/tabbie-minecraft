@@ -1,6 +1,6 @@
 package cat.tabbie.minecraft.distribution.java;
 
-import cat.tabbie.sdk.meta.registry.Registered;
+import cat.tabbie.sdk.registry.Registered;
 
 /**
  * Java loaders supporting mods on clients and dedicated servers, registered

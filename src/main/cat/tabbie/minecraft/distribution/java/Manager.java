@@ -1,7 +1,7 @@
 package cat.tabbie.minecraft.distribution.java;
 
-import cat.tabbie.sdk.meta.attribute.Applies;
-import cat.tabbie.sdk.meta.registry.Registered;
+import cat.tabbie.sdk.registry.Registered;
+import cat.tabbie.sdk.target.Applies;
 import cat.tabbie.sdk.target.Environment;
 
 /**
