@@ -9,6 +9,8 @@ import cat.tabbie.sdk.distribution.Distribution;
 import cat.tabbie.sdk.form.Archive;
 import cat.tabbie.sdk.form.Form;
 import cat.tabbie.sdk.form.Properties;
+import cat.tabbie.sdk.metatabbie.Coat;
+import cat.tabbie.sdk.metatabbie.Metatabbie;
 import cat.tabbie.sdk.moment.Install;
 import cat.tabbie.sdk.registry.Registered;
 import cat.tabbie.sdk.shape.Collared;
@@ -23,9 +25,9 @@ import lombok.NonNull;
  * The base of every Bedrock Edition distribution, registered as
  * {@code minecraft-bedrock:base}, so a declaration naming it names all of
  * them. Every Bedrock distribution reads its catalog: the Bedrock Dedicated
- * Server's releases and previews. Its shapes lay out what every Bedrock
- * distribution keeps in the same place: its build, its server's settings and
- * its Worlds.
+ * Server's releases and previews. Its outfits say what its servers and
+ * clients wear, and its shapes lay out what every Bedrock distribution keeps
+ * in the same place: its build, its server's settings and its Worlds.
  */
 @Registered("minecraft-bedrock:base")
 public interface Bedrock extends Distribution {
@@ -80,7 +82,7 @@ public interface Bedrock extends Distribution {
     record Settings(
         @NonNull @Form.Key("server-name") String name,
         @Form.Key("server-port") int port,
-        @Form.Key("max-players") int maxPlayers) {
+        @Form.Key("max-players") int maxPlayers) implements Metatabbie.Parameter {
 
       /**
        * Gives the defaults a new server's file holds.
@@ -106,5 +108,23 @@ public interface Bedrock extends Distribution {
   @Shaped({"minecraftWorlds", "%s"})
   @Applies(environments = Environment.CLIENT)
   interface MinecraftWorlds extends Shaped.Folders.Of<@Collared World> {
+  }
+
+  /**
+   * What a server wears: its main World, the one it runs.
+   *
+   * @param main the World the server runs
+   */
+  @Applies(environments = Environment.SERVER)
+  record ServerOutfit(@NonNull World main) implements Coat.Outfit {
+  }
+
+  /**
+   * What a client wears: its saves, any number of Bedrock Worlds.
+   *
+   * @param saves the Worlds the client keeps
+   */
+  @Applies(environments = Environment.CLIENT)
+  record ClientOutfit(@NonNull List<World> saves) implements Coat.Outfit {
   }
 }

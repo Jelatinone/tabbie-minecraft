@@ -9,6 +9,8 @@ import cat.tabbie.sdk.distribution.Distribution;
 import cat.tabbie.sdk.form.Archive;
 import cat.tabbie.sdk.form.Form;
 import cat.tabbie.sdk.form.Properties;
+import cat.tabbie.sdk.metatabbie.Coat;
+import cat.tabbie.sdk.metatabbie.Metatabbie;
 import cat.tabbie.sdk.moment.Install;
 import cat.tabbie.sdk.registry.Registered;
 import cat.tabbie.sdk.shape.Collared;
@@ -23,8 +25,9 @@ import lombok.NonNull;
  * The base of every Java Edition distribution, registered as
  * {@code minecraft-java:base}, so a declaration naming it names all of them.
  * Every Java distribution reads its catalog: Mojang's releases and snapshots.
- * Its shapes lay out what every Java distribution keeps in the same place:
- * its build, its server's settings and its Worlds.
+ * Its outfits say what its servers and clients wear, and its shapes lay out
+ * what every Java distribution keeps in the same place: its build, its
+ * server's settings and its Worlds.
  */
 @Registered("minecraft-java:base")
 public interface Java extends Distribution {
@@ -92,7 +95,7 @@ public interface Java extends Distribution {
         @Form.Key("server-port") int port,
         @NonNull @Form.Key("motd") String motd,
         @Form.Key("max-players") int maxPlayers,
-        @Form.Key("online-mode") boolean onlineMode) {
+        @Form.Key("online-mode") boolean onlineMode) implements Metatabbie.Parameter {
 
       /**
        * Gives the defaults a new server's file holds.
@@ -117,5 +120,23 @@ public interface Java extends Distribution {
   @Shaped({"saves", "%s"})
   @Applies(environments = Environment.CLIENT)
   interface Saves extends Shaped.Folders.Of<@Collared World> {
+  }
+
+  /**
+   * What a server wears: its main World, the one it runs.
+   *
+   * @param main the World the server runs
+   */
+  @Applies(environments = Environment.SERVER)
+  record ServerOutfit(@NonNull World main) implements Coat.Outfit {
+  }
+
+  /**
+   * What a client wears: its saves, any number of Java Worlds.
+   *
+   * @param saves the Worlds the client keeps
+   */
+  @Applies(environments = Environment.CLIENT)
+  record ClientOutfit(@NonNull List<World> saves) implements Coat.Outfit {
   }
 }
