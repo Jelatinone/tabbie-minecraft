@@ -7,10 +7,9 @@ import java.util.List;
 import cat.tabbie.sdk.catalog.Catalog;
 import cat.tabbie.sdk.distribution.Distribution;
 import cat.tabbie.sdk.form.Archive;
-import cat.tabbie.sdk.form.Form;
 import cat.tabbie.sdk.form.Properties;
 import cat.tabbie.sdk.metatabbie.Coat;
-import cat.tabbie.sdk.metatabbie.Metatabbie;
+import cat.tabbie.sdk.metatabbie.Parameter;
 import cat.tabbie.sdk.moment.Install;
 import cat.tabbie.sdk.registry.Registered;
 import cat.tabbie.sdk.shape.Collared;
@@ -74,35 +73,53 @@ public interface Java extends Distribution {
 
   /**
    * A server's settings, {@code server.properties}, kept with the Coat. The
-   * server's own settings are kept key by key, and every other key stays as
-   * the file has it.
+   * server's own settings are its parameters, kept key by key, and every
+   * other key stays as the file has it. Each save's settings, such as its
+   * difficulty, are its World's.
    */
   @Shaped("server")
   @Tracked
   @Applies(environments = Environment.SERVER)
-  interface ServerProperties extends Shaped.File.Of<Properties>, Form.Keyed<ServerProperties.Settings> {
+  interface ServerProperties extends Shaped.File.Of<Properties> {
 
     /**
-     * The server's own settings, by their keys in {@code server.properties}.
-     * Each save's settings, such as its difficulty, are its World's.
+     * Returns the port the server listens on.
      *
-     * @param port       the port the server listens on
-     * @param motd       the message shown in the server list
-     * @param maxPlayers how many players may be on at once
-     * @param onlineMode whether players are checked with Mojang's accounts
+     * @return the port, 25565 by default
      */
-    record Settings(
-        @Form.Key("server-port") int port,
-        @NonNull @Form.Key("motd") String motd,
-        @Form.Key("max-players") int maxPlayers,
-        @Form.Key("online-mode") boolean onlineMode) implements Metatabbie.Parameter {
+    @Parameter(value = "server-port", min = 1, max = 65534)
+    default int port() {
+      return 25565;
+    }
 
-      /**
-       * Gives the defaults a new server's file holds.
-       */
-      public Settings() {
-        this(25565, "A Minecraft Server", 20, true);
-      }
+    /**
+     * Returns the message shown in the server list.
+     *
+     * @return the message, "A Minecraft Server" by default
+     */
+    @Parameter("motd")
+    default String motd() {
+      return "A Minecraft Server";
+    }
+
+    /**
+     * Returns how many players may be on at once.
+     *
+     * @return the most players, 20 by default
+     */
+    @Parameter(value = "max-players", min = 0)
+    default int maxPlayers() {
+      return 20;
+    }
+
+    /**
+     * Returns whether players are checked with Mojang's accounts.
+     *
+     * @return true, by default
+     */
+    @Parameter("online-mode")
+    default boolean onlineMode() {
+      return true;
     }
   }
 

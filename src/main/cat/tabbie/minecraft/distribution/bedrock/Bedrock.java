@@ -7,10 +7,9 @@ import java.util.List;
 import cat.tabbie.sdk.catalog.Catalog;
 import cat.tabbie.sdk.distribution.Distribution;
 import cat.tabbie.sdk.form.Archive;
-import cat.tabbie.sdk.form.Form;
 import cat.tabbie.sdk.form.Properties;
 import cat.tabbie.sdk.metatabbie.Coat;
-import cat.tabbie.sdk.metatabbie.Metatabbie;
+import cat.tabbie.sdk.metatabbie.Parameter;
 import cat.tabbie.sdk.moment.Install;
 import cat.tabbie.sdk.registry.Registered;
 import cat.tabbie.sdk.shape.Collared;
@@ -64,32 +63,42 @@ public interface Bedrock extends Distribution {
 
   /**
    * A server's settings, {@code server.properties}, kept with the Coat. The
-   * server's own settings are kept key by key, and every other key stays as
-   * the file has it.
+   * server's own settings are its parameters, kept key by key, and every
+   * other key stays as the file has it.
    */
   @Shaped("server")
   @Tracked
   @Applies(environments = Environment.SERVER)
-  interface ServerProperties extends Shaped.File.Of<Properties>, Form.Keyed<ServerProperties.Settings> {
+  interface ServerProperties extends Shaped.File.Of<Properties> {
 
     /**
-     * The server's own settings, by their keys in {@code server.properties}.
+     * Returns the name shown in the server list.
      *
-     * @param name       the name shown in the server list
-     * @param port       the IPv4 port the server listens on
-     * @param maxPlayers how many players may be on at once
+     * @return the name, "Dedicated Server" by default
      */
-    record Settings(
-        @NonNull @Form.Key("server-name") String name,
-        @Form.Key("server-port") int port,
-        @Form.Key("max-players") int maxPlayers) implements Metatabbie.Parameter {
+    @Parameter("server-name")
+    default String name() {
+      return "Dedicated Server";
+    }
 
-      /**
-       * Gives the defaults a new server's file holds.
-       */
-      public Settings() {
-        this("Dedicated Server", 19132, 10);
-      }
+    /**
+     * Returns the IPv4 port the server listens on.
+     *
+     * @return the port, 19132 by default
+     */
+    @Parameter(value = "server-port", min = 1, max = 65535)
+    default int port() {
+      return 19132;
+    }
+
+    /**
+     * Returns how many players may be on at once.
+     *
+     * @return the most players, 10 by default
+     */
+    @Parameter(value = "max-players", min = 1)
+    default int maxPlayers() {
+      return 10;
     }
   }
 
