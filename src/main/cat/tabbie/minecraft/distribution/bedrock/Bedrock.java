@@ -7,6 +7,8 @@ import java.util.List;
 import cat.tabbie.sdk.catalog.Catalog;
 import cat.tabbie.sdk.distribution.Distribution;
 import cat.tabbie.sdk.form.Archive;
+import cat.tabbie.sdk.form.Form;
+import cat.tabbie.sdk.form.Properties;
 import cat.tabbie.sdk.moment.Install;
 import cat.tabbie.sdk.registry.Registered;
 import cat.tabbie.sdk.shape.Collared;
@@ -15,6 +17,7 @@ import cat.tabbie.sdk.shape.Tracked;
 import cat.tabbie.sdk.target.Applies;
 import cat.tabbie.sdk.target.Environment;
 import cat.tabbie.sdk.target.Version;
+import lombok.NonNull;
 
 /**
  * The base of every Bedrock Edition distribution, registered as
@@ -58,12 +61,34 @@ public interface Bedrock extends Distribution {
   }
 
   /**
-   * A server's settings, {@code server.properties}, kept with the Coat.
+   * A server's settings, {@code server.properties}, kept with the Coat. The
+   * server's own settings are kept key by key, and every other key stays as
+   * the file has it.
    */
-  @Shaped("server.properties")
+  @Shaped("server")
   @Tracked
   @Applies(environments = Environment.SERVER)
-  interface ServerProperties extends Shaped.File {
+  interface ServerProperties extends Shaped.File.Of<Properties>, Form.Keyed<ServerProperties.Settings> {
+
+    /**
+     * The server's own settings, by their keys in {@code server.properties}.
+     *
+     * @param name       the name shown in the server list
+     * @param port       the IPv4 port the server listens on
+     * @param maxPlayers how many players may be on at once
+     */
+    record Settings(
+        @NonNull @Form.Key("server-name") String name,
+        @Form.Key("server-port") int port,
+        @Form.Key("max-players") int maxPlayers) {
+
+      /**
+       * Gives the defaults a new server's file holds.
+       */
+      public Settings() {
+        this("Dedicated Server", 19132, 10);
+      }
+    }
   }
 
   /**
