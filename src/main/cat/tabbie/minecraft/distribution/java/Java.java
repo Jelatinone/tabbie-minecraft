@@ -46,12 +46,12 @@ import lombok.NonNull;
 /**
  * The base of every Java Edition distribution, registered as
  * {@code minecraft-java:base}, so a declaration naming it names all of them.
- * Every Java distribution reads its versions as a {@link JavaVersion}:
- * Mojang's releases and snapshots. Its outfits say what its servers and clients wear, and its shapes lay out
- * what every Java distribution keeps in the same place: its build, its
- * server's settings and its Worlds. A server starts its jar with Java, stops
- * and holds its saving through its console, asks once for Minecraft's EULA,
- * and keeps its operators.
+ * Every Java distribution reads its versions as a {@link JavaVersion}: Mojang's
+ * releases and snapshots. Its outfits say what its servers and clients wear,
+ * and its shapes lay out what every Java distribution keeps in the same place:
+ * its build, its server's settings and its Worlds. A server starts its jar with
+ * Java, stops and holds its saving through its console, asks once for
+ * Minecraft's EULA, and keeps its operators.
  */
 @Catalog(JavaVersion.class)
 @Registered("minecraft-java:base")
@@ -170,6 +170,9 @@ public interface Java extends Distribution {
   /**
    * Types {@code op} for each player wanted but not held, then {@code deop}
    * for each held but not wanted.
+   *
+   * @param held   the players who are operators now
+   * @param wanted the players who should be
    */
   private void retype(Collection<String> held, Collection<String> wanted) throws IOException {
     for (String player : wanted) {

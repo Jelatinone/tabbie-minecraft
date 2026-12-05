@@ -37,6 +37,15 @@ public final class Packmeta extends Json {
 
   JsonNode description;
 
+  /**
+   * Makes a pack's metadata from what it was read from.
+   *
+   * @param shape       the file it was read from
+   * @param tree        the document, as read
+   * @param oldest      the oldest format the pack supports
+   * @param newest      the newest format the pack supports
+   * @param description the pack's description, as written
+   */
   private Packmeta(Shape shape, JsonNode tree, Format oldest, Format newest, JsonNode description) {
     super(shape, tree);
     this.oldest = oldest;

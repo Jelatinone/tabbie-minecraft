@@ -38,6 +38,14 @@ public sealed class Manifest extends Json permits Manifest.Numbered, Manifest.Ar
 
   JsonNode version;
 
+  /**
+   * Makes a manifest from what it was read from.
+   *
+   * @param shape   the file it was read from
+   * @param tree    the document, as read
+   * @param uuid    the pack's identity, from its header
+   * @param version the pack's version, as written
+   */
   private Manifest(Shape shape, JsonNode tree, UUID uuid, JsonNode version) {
     super(shape, tree);
     this.uuid = uuid;
@@ -102,8 +110,8 @@ public sealed class Manifest extends Json permits Manifest.Numbered, Manifest.Ar
    * @param depth most folders the manifest may lie beneath
    * @return the manifest
    * @throws Refusal     with {@link Reason.Content.Unsupported} when the
-   *                     manifest lies deeper, or as {@link #in(Shape.Directory)}
-   *                     refuses
+   *                     manifest lies deeper, or as
+   *                     {@link #in(Shape.Directory)} refuses
    * @throws IOException when the pack cannot be read
    */
   public static Manifest in(@NonNull Shape.Directory pack, int depth) throws IOException {
@@ -142,6 +150,11 @@ public sealed class Manifest extends Json permits Manifest.Numbered, Manifest.Ar
 
   /**
    * Finds the one manifest a pack holds, at most some folders deep.
+   *
+   * @param pack  the pack's folder
+   * @param depth how many folders down the manifest may lie
+   * @return the manifest's file
+   * @throws Refusal when the pack holds no manifest, or more than one
    */
   private static Shape.File find(Shape.Directory pack, int depth) throws IOException {
     List<Shape.File> manifests = pack.find(FILE);
@@ -164,6 +177,11 @@ public sealed class Manifest extends Json permits Manifest.Numbered, Manifest.Ar
    */
   public static final class Numbered extends Manifest {
 
+    /**
+     * Makes a manifest that writes its version as three numbers.
+     *
+     * @param manifest the manifest, as read
+     */
     private Numbered(Manifest manifest) {
       super(manifest.shape(), manifest.tree(), manifest.uuid, manifest.version);
     }
@@ -230,6 +248,11 @@ public sealed class Manifest extends Json permits Manifest.Numbered, Manifest.Ar
   @Form.Extension("mcpack")
   public static final class Archived extends Manifest {
 
+    /**
+     * Makes an archived pack's manifest.
+     *
+     * @param manifest the manifest, as read
+     */
     private Archived(Manifest manifest) {
       super(manifest.shape(), manifest.tree(), manifest.uuid, manifest.version);
     }
@@ -239,8 +262,8 @@ public sealed class Manifest extends Json permits Manifest.Numbered, Manifest.Ar
      *
      * @param shape the pack's archive
      * @return the manifest
-     * @throws Refusal     as reading the archive as an {@link Archive}
-     *                     refuses, or as {@link Numbered#in(Shape.Directory, int)}
+     * @throws Refusal     as reading the archive as an {@link Archive} refuses,
+     *                     or as {@link Numbered#in(Shape.Directory, int)}
      *                     refuses when the manifest lies deeper than one folder
      * @throws IOException when the archive cannot be read
      */
