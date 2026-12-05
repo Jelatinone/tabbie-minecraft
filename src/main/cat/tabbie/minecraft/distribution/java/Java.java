@@ -32,7 +32,9 @@ import cat.tabbie.sdk.metatabbie.Parameter;
 import cat.tabbie.sdk.moment.Change;
 import cat.tabbie.sdk.moment.Command;
 import cat.tabbie.sdk.moment.Install;
+import cat.tabbie.sdk.platform.Bytes;
 import cat.tabbie.sdk.platform.Execution;
+import cat.tabbie.sdk.platform.Port;
 import cat.tabbie.sdk.registry.Registered;
 import cat.tabbie.sdk.shape.Collared;
 import cat.tabbie.sdk.shape.Shaped;
@@ -78,7 +80,8 @@ public interface Java extends Distribution {
   }
 
   /**
-   * Starts a server: its jar, run with Java, up once it says it's done.
+   * Starts a server: its jar, run with Java and as much heap as its memory
+   * says, up once it says it's done.
    *
    * @param server the server's jar
    * @return the process core runs
@@ -86,7 +89,20 @@ public interface Java extends Distribution {
   @Start
   @Applies(environments = Environment.SERVER)
   default Start.Running start(@NonNull Server server) {
-    return new Start.Running.Managed(Execution.of("java", "-jar", server.node().name(), "nogui"), "Done \\(");
+    return new Start.Running.Managed(Execution.of("java", String.format("-Xmx%dM", memory().in(Bytes.Unit.MEGABYTES)),
+        "-jar", server.node().name(), "nogui"), "Done \\(");
+  }
+
+  /**
+   * Returns the memory a server's Java may use as its heap. The Cat's own
+   * memory limit, if it has one, is Tabbie's and leaves room for the rest of
+   * the JVM.
+   *
+   * @return the memory, 2 gigabytes by default
+   */
+  @Parameter
+  default Bytes memory() {
+    return Bytes.of(2, Bytes.Unit.GIGABYTES);
   }
 
   /**
@@ -205,7 +221,7 @@ public interface Java extends Distribution {
    *
    * @param players the operators' names, in the order they were made
    */
-  record Operators(@NonNull @Parameter("players") List<String> players) {
+  record Operators(@NonNull @Parameter List<String> players) {
 
     /**
      * Copies the names.
@@ -270,13 +286,14 @@ public interface Java extends Distribution {
   interface ServerProperties extends Shaped.File.Of<Properties> {
 
     /**
-     * Returns the port the server listens on.
+     * Returns the port the server listens on, claimed on the machine before
+     * each start.
      *
-     * @return the port, 25565 by default
+     * @return the port, 25565 over TCP by default
      */
-    @Parameter(value = "server-port", min = 1, max = 65534)
-    default int port() {
-      return 25565;
+    @Parameter("server-port")
+    default Port port() {
+      return new Port(25565, Port.Protocol.TCP);
     }
 
     /**

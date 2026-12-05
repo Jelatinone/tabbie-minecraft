@@ -11,6 +11,7 @@ import cat.tabbie.sdk.form.Properties;
 import cat.tabbie.sdk.metatabbie.Coat;
 import cat.tabbie.sdk.metatabbie.Parameter;
 import cat.tabbie.sdk.moment.Install;
+import cat.tabbie.sdk.platform.Port;
 import cat.tabbie.sdk.registry.Registered;
 import cat.tabbie.sdk.shape.Collared;
 import cat.tabbie.sdk.shape.Shaped;
@@ -82,13 +83,25 @@ public interface Bedrock extends Distribution {
     }
 
     /**
-     * Returns the IPv4 port the server listens on.
+     * Returns the IPv4 port the server listens on, claimed on the machine
+     * before each start.
      *
-     * @return the port, 19132 by default
+     * @return the port, 19132 over UDP by default
      */
-    @Parameter(value = "server-port", min = 1, max = 65535)
-    default int port() {
-      return 19132;
+    @Parameter("server-port")
+    default Port port() {
+      return new Port(19132, Port.Protocol.UDP);
+    }
+
+    /**
+     * Returns the IPv6 port the server listens on, claimed on the machine
+     * before each start.
+     *
+     * @return the port, 19133 over UDP by default
+     */
+    @Parameter("server-portv6")
+    default Port portV6() {
+      return new Port(19133, Port.Protocol.UDP);
     }
 
     /**
