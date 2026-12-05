@@ -92,25 +92,25 @@ public record JavaVersion(@NonNull String id) implements Version<JavaVersion> {
    */
   private static final List<Format> FORMATS = List.of(
       // A release, such as 1.21.4 or 26.4
-      new Format("(\\d+(?:\\.\\d+)+)", match -> new Place(MODERN, number(match.group(1)), RELEASED, ZERO, "")),
+      new Format("(\\d+(?:\\.\\d+)+)", match -> new Place(MODERN, parseNumber(match.group(1)), RELEASED, ZERO, "")),
 
       // A release's stage, such as 1.20.5-pre1, 1.21-rc1 or 26.4-snapshot-10
       new Format("(\\d+(?:\\.\\d+)+)-(snapshot|pre|rc)-?(\\d+)", match -> new Place(MODERN,
-          number(match.group(1)), STAGES.get(match.group(2)), number(match.group(3)), "")),
-          
+          parseNumber(match.group(1)), STAGES.get(match.group(2)), parseNumber(match.group(3)), "")),
+
       // A week snapshot, such as 24w14a, or an April Fools one, such as 24w14potato
       new Format("(\\d\\d)w(\\d\\d)([a-z_]+)", match -> placeWeek(Integer.parseInt(match.group(1)),
           Integer.parseInt(match.group(2)), match.group(3))),
 
       // A pre-Classic build, named by its day of May 2009 and time, such as rd-132211, or its date, rd-20090515
-      new Format("rd-(\\d{6}|\\d{8})", match -> new Place(EARLY.get("rd"), built(match.group(1)), 0, ZERO, "")),
+      new Format("rd-(\\d{6}|\\d{8})", match -> new Place(EARLY.get("rd"), parseBuild(match.group(1)), 0, ZERO, "")),
 
       // An Indev build, named by its date, such as inf-20100618
-      new Format("inf-(\\d{8})", match -> new Place(EARLY.get("inf"), number(match.group(1)), 0, ZERO, "")),
+      new Format("inf-(\\d{8})", match -> new Place(EARLY.get("inf"), parseNumber(match.group(1)), 0, ZERO, "")),
 
       // A Classic, Alpha or Beta version, such as c0.30_01c, a1.0.4 or b1.7.3
       new Format("(c|a|b)(\\d+(?:\\.\\d+)*)([a-z]?)(?:_(\\d+))?([a-z]?)", match -> new Place(EARLY.get(match
-          .group(1)), number(match.group(2)), 0, number(Optional.ofNullable(match.group(4)).orElse("0")),
+          .group(1)), parseNumber(match.group(2)), 0, parseNumber(Optional.ofNullable(match.group(4)).orElse("0")),
           match.group(3) + match.group(5)))
     );
 
@@ -156,7 +156,7 @@ public record JavaVersion(@NonNull String id) implements Version<JavaVersion> {
   private static Place placeWeek(int year, int week, String letter) {
     Version.Number when = new Version.Number(List.of(year, week));
     return Optional.ofNullable(RETIRED_WEEKS.ceilingEntry(year * 100 + week))
-        .map(run -> new Place(MODERN, number(run.getValue()), 0, when, letter))
+        .map(run -> new Place(MODERN, parseNumber(run.getValue()), 0, when, letter))
         .orElseGet(() -> new Place(MODERN, new Version.Number(List.of(year, 2)), AHEAD, when, letter));
   }
 
@@ -169,7 +169,7 @@ public record JavaVersion(@NonNull String id) implements Version<JavaVersion> {
    * @param digits the six or eight digits it is named by
    * @return the number, such as {@code 13.2211}, or {@code 15.0} for a date
    */
-  private static Version.Number built(String digits) {
+  private static Version.Number parseBuild(String digits) {
     return digits.length() == 6
         ? new Version.Number(List.of(Integer.parseInt(digits.substring(0, 2)), Integer.parseInt(digits.substring(2))))
         : new Version.Number(List.of(Integer.parseInt(digits.substring(6)), 0));
@@ -181,7 +181,7 @@ public record JavaVersion(@NonNull String id) implements Version<JavaVersion> {
    * @param digits the digits, such as {@code 1.20.5}
    * @return the number
    */
-  private static Version.Number number(String digits) {
+  private static Version.Number parseNumber(String digits) {
     return Version.Number.parse(digits);
   }
 
