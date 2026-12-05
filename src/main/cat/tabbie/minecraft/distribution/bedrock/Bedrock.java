@@ -1,7 +1,5 @@
 package cat.tabbie.minecraft.distribution.bedrock;
 
-import java.io.IOException;
-import java.io.InputStream;
 import java.util.List;
 
 import cat.tabbie.sdk.catalog.Catalog;
@@ -18,40 +16,20 @@ import cat.tabbie.sdk.shape.Shaped;
 import cat.tabbie.sdk.shape.Tracked;
 import cat.tabbie.sdk.target.Applies;
 import cat.tabbie.sdk.target.Environment;
-import cat.tabbie.sdk.target.Version;
 import lombok.NonNull;
 
 /**
  * The base of every Bedrock Edition distribution, registered as
  * {@code minecraft-bedrock:base}, so a declaration naming it names all of
- * them. Every Bedrock distribution reads its catalog: the Bedrock Dedicated
- * Server's releases and previews. Its outfits say what its servers and
+ * them. Every Bedrock distribution reads its versions as a
+ * {@link BedrockVersion}: the Bedrock Dedicated Server's releases and
+ * previews. Its outfits say what its servers and
  * clients wear, and its shapes lay out what every Bedrock distribution keeps
  * in the same place: its build, its server's settings and its Worlds.
  */
+@Catalog(BedrockVersion.class)
 @Registered("minecraft-bedrock:base")
 public interface Bedrock extends Distribution {
-
-  /**
-   * Lists every Bedrock Dedicated Server version, oldest first, from the catalog bundled with
-   * this module, {@code versions.json} beside this type.
-   *
-   * @return the versions, in release order
-   * @throws IllegalStateException when the bundled catalog is missing or
-   *                               can't be read
-   */
-  @Catalog
-  static List<Version> versions() {
-    InputStream json = Bedrock.class.getResourceAsStream("versions.json");
-    if (json == null) {
-      throw new IllegalStateException("Bedrock's bundled catalog, versions.json, is missing.");
-    }
-    try {
-      return Version.read(json);
-    } catch (IOException exception) {
-      throw new IllegalStateException("Bedrock's bundled catalog, versions.json, can't be read.", exception);
-    }
-  }
 
   /**
    * The build: its archive at the root, named as the release's file, as it is

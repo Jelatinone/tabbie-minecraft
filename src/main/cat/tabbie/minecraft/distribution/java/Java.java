@@ -1,7 +1,6 @@
 package cat.tabbie.minecraft.distribution.java;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Collection;
@@ -41,43 +40,22 @@ import cat.tabbie.sdk.shape.Shaped;
 import cat.tabbie.sdk.shape.Tracked;
 import cat.tabbie.sdk.target.Applies;
 import cat.tabbie.sdk.target.Environment;
-import cat.tabbie.sdk.target.Version;
 import cat.tabbie.sdk.tree.State;
 import lombok.NonNull;
 
 /**
  * The base of every Java Edition distribution, registered as
  * {@code minecraft-java:base}, so a declaration naming it names all of them.
- * Every Java distribution reads its catalog: Mojang's releases and snapshots.
- * Its outfits say what its servers and clients wear, and its shapes lay out
+ * Every Java distribution reads its versions as a {@link JavaVersion}:
+ * Mojang's releases and snapshots. Its outfits say what its servers and clients wear, and its shapes lay out
  * what every Java distribution keeps in the same place: its build, its
  * server's settings and its Worlds. A server starts its jar with Java, stops
  * and holds its saving through its console, asks once for Minecraft's EULA,
  * and keeps its operators.
  */
+@Catalog(JavaVersion.class)
 @Registered("minecraft-java:base")
 public interface Java extends Distribution {
-
-  /**
-   * Lists every Java Edition version, oldest first, from the catalog bundled with
-   * this module, {@code versions.json} beside this type.
-   *
-   * @return the versions, in release order
-   * @throws IllegalStateException when the bundled catalog is missing or
-   *                               can't be read
-   */
-  @Catalog
-  static List<Version> versions() {
-    InputStream json = Java.class.getResourceAsStream("versions.json");
-    if (json == null) {
-      throw new IllegalStateException("Java's bundled catalog, versions.json, is missing.");
-    }
-    try {
-      return Version.read(json);
-    } catch (IOException exception) {
-      throw new IllegalStateException("Java's bundled catalog, versions.json, can't be read.", exception);
-    }
-  }
 
   /**
    * Starts a server: its jar, run with Java and as much heap as its memory
