@@ -26,7 +26,7 @@ public sealed interface Datapack extends Artifact {
    * {@code pack.mcmeta} too deep to load.
    */
   @Install
-  @Shaped(value = {"datapacks", "%s"}, in = World.class)
+  @Shaped(value = {"datapacks", "{name}"}, in = World.class)
   interface Datapacks extends Shaped.Files.Of<Archive> {
   }
 

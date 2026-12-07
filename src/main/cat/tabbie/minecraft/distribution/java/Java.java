@@ -30,6 +30,7 @@ import cat.tabbie.sdk.metatabbie.Metatabbie;
 import cat.tabbie.sdk.metatabbie.Parameter;
 import cat.tabbie.sdk.moment.Change;
 import cat.tabbie.sdk.moment.Command;
+import cat.tabbie.sdk.moment.Hook;
 import cat.tabbie.sdk.moment.Install;
 import cat.tabbie.sdk.platform.Bytes;
 import cat.tabbie.sdk.platform.Execution;
@@ -240,7 +241,7 @@ public interface Java extends Distribution {
    * A server's build: the jar at its root, named as the release's file.
    */
   @Install
-  @Shaped(value = "%s", extension = "jar")
+  @Shaped(value = "{name}", extension = "jar")
   @Applies(environments = Environment.SERVER)
   interface Server extends Shaped.File.Of<Archive> {
   }
@@ -250,7 +251,7 @@ public interface Java extends Distribution {
    * file.
    */
   @Install
-  @Shaped(value = {"versions", "%s"}, extension = "jar")
+  @Shaped(value = {"versions", "{name}"}, extension = "jar")
   @Applies(environments = Environment.CLIENT)
   interface Client extends Shaped.File.Of<Archive> {
   }
@@ -355,22 +356,23 @@ public interface Java extends Distribution {
      * The server starts only once Minecraft's EULA is accepted.
      *
      * @param accepted the acceptance kept in Home
-     * @return whether it is
+     * @return allowed when it is
      */
-    @Start.Before
-    default boolean accepted(@NonNull Optional<EulaAccepted> accepted) {
-      return accepted.isPresent();
+    @Start.Before(order = 2)
+    default Hook.Verdict accepted(@NonNull Optional<EulaAccepted> accepted) {
+      return Hook.Verdict.when(accepted.isPresent(), "The server starts only once Minecraft's EULA is accepted.");
     }
 
     /**
      * A server that started has eula.txt saying the EULA is accepted.
      *
-     * @return whether it does
+     * @return allowed when it does
      * @throws Refusal when the file's value isn't true or false
      */
     @Start.After
-    default boolean written() throws Refusal {
-      return form().value("eula", boolean.class).orElse(false);
+    default Hook.Verdict written() throws Refusal {
+      return Hook.Verdict.when(form().value("eula", boolean.class).orElse(false),
+          "A server that started has eula.txt saying the EULA is accepted.");
     }
   }
 
@@ -385,7 +387,7 @@ public interface Java extends Distribution {
   /**
    * A server's Worlds: each a folder at its root, named by its Collar.
    */
-  @Shaped("%s")
+  @Shaped("{collar}")
   @Applies(environments = Environment.SERVER)
   interface Levels extends Shaped.Folders.Of<@Collared World> {
   }
@@ -393,7 +395,7 @@ public interface Java extends Distribution {
   /**
    * A client's Worlds: each a folder in {@code saves/}, named by its Collar.
    */
-  @Shaped({"saves", "%s"})
+  @Shaped({"saves", "{collar}"})
   @Applies(environments = Environment.CLIENT)
   interface Saves extends Shaped.Folders.Of<@Collared World> {
   }

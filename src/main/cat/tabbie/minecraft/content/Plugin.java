@@ -32,7 +32,7 @@ public sealed interface Plugin extends Artifact {
      * the Coat.
      */
     @Install
-    @Shaped(value = "%s", extension = "jar")
+    @Shaped(value = "{name}", extension = "jar")
     interface Jars extends Shaped.Files.Of<Archive> {
     }
   }

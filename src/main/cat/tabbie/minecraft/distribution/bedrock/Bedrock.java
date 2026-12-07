@@ -36,7 +36,7 @@ public interface Bedrock extends Distribution {
    * copied today. Unpacking it comes with Bedrock's own distributions.
    */
   @Install
-  @Shaped("%s")
+  @Shaped("{name}")
   interface Release extends Shaped.File.Of<Archive> {
   }
 
@@ -96,7 +96,7 @@ public interface Bedrock extends Distribution {
   /**
    * A server's Worlds: each a folder in {@code worlds/}, named by its Collar.
    */
-  @Shaped({"worlds", "%s"})
+  @Shaped({"worlds", "{collar}"})
   @Applies(environments = Environment.SERVER)
   interface Worlds extends Shaped.Folders.Of<@Collared World> {
   }
@@ -105,7 +105,7 @@ public interface Bedrock extends Distribution {
    * A client's Worlds: each a folder in {@code minecraftWorlds/}, named by its
    * Collar.
    */
-  @Shaped({"minecraftWorlds", "%s"})
+  @Shaped({"minecraftWorlds", "{collar}"})
   @Applies(environments = Environment.CLIENT)
   interface MinecraftWorlds extends Shaped.Folders.Of<@Collared World> {
   }

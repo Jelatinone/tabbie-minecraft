@@ -39,7 +39,7 @@ public sealed interface Behaviourpack extends Artifact {
      * World, so every World gets it.
      */
     @Install
-    @Shaped(value = {"behavior_packs", "%s"}, in = World.class)
+    @Shaped(value = {"behavior_packs", "{name}"}, in = World.class)
     interface Packs extends Shaped.Folders.Of<Manifest> {
     }
   }
@@ -55,7 +55,7 @@ public sealed interface Behaviourpack extends Artifact {
      * at the root, named as its file.
      */
     @Install
-    @Shaped({"behaviour_packs", "%s"})
+    @Shaped({"behaviour_packs", "{name}"})
     interface Packs extends Shaped.Folders.Of<Manifest.Numbered> {
     }
   }

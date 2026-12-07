@@ -32,7 +32,7 @@ public sealed interface Resourcepack extends Artifact {
      * as its file, on every Java client.
      */
     @Install
-    @Shaped({"resourcepacks", "%s"})
+    @Shaped({"resourcepacks", "{name}"})
     interface Packs extends Shaped.Files.Of<Archive> {
     }
 
@@ -80,7 +80,7 @@ public sealed interface Resourcepack extends Artifact {
        * folder of its own unpacks as if it were not.
        */
       @Install
-      @Shaped({"resource_packs", "%s"})
+      @Shaped({"resource_packs", "{name}"})
       interface Packs extends Shaped.Folders.Of<Manifest> {
       }
     }
@@ -96,7 +96,7 @@ public sealed interface Resourcepack extends Artifact {
        * Each pack unpacked into a folder of its own, named as its file.
        */
       @Install
-      @Shaped({"resource_packs", "%s"})
+      @Shaped({"resource_packs", "{name}"})
       interface Packs extends Shaped.Folders.Of<Manifest.Numbered> {
       }
     }
@@ -113,7 +113,7 @@ public sealed interface Resourcepack extends Artifact {
        * Each pack as the archive it is, named as its file.
        */
       @Install
-      @Shaped({"resource_packs", "%s"})
+      @Shaped({"resource_packs", "{name}"})
       interface Packs extends Shaped.Files.Of<Manifest.Archived> {
       }
     }

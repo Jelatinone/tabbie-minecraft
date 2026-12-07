@@ -21,7 +21,7 @@ public sealed interface Mod extends Artifact {
    * Java mod loader.
    */
   @Install
-  @Shaped(value = {"mods", "%s"}, extension = "jar")
+  @Shaped(value = {"mods", "{name}"}, extension = "jar")
   interface Mods extends Shaped.Files.Of<Archive> {
   }
 
