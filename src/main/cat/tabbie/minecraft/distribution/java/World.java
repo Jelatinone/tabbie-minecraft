@@ -4,7 +4,7 @@ import java.io.IOException;
 import java.util.Locale;
 
 import cat.tabbie.sdk.dialogue.Dialogue;
-import cat.tabbie.sdk.metatabbie.Collar;
+import cat.tabbie.sdk.metatabbie.Coat;
 import cat.tabbie.sdk.metatabbie.Parameter;
 import cat.tabbie.sdk.moment.Change;
 import cat.tabbie.sdk.registry.Registered;
@@ -16,11 +16,12 @@ import lombok.NonNull;
  * A Java Edition save, registered as {@code minecraft-java:world}. Java's
  * distributions lay out where each one goes, and a family's shapes declared
  * {@code in = World.class}, such as each World's datapacks, are one per World.
- * Its parameters are kept on each Collar, and a server writes those of the
- * World it runs into its {@code server.properties}.
+ * It is a Coat kind: its parameters are kept on each World, and a server
+ * writes those of the World its {@code level-name} names into its
+ * {@code server.properties}.
  */
 @Registered("minecraft-java:world")
-public interface World extends Collar {
+public interface World extends Coat {
 
   /**
    * Returns how hard the World's mobs are.

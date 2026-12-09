@@ -24,7 +24,6 @@ import cat.tabbie.sdk.failure.Refusal;
 import cat.tabbie.sdk.form.Archive;
 import cat.tabbie.sdk.form.Json;
 import cat.tabbie.sdk.form.Properties;
-import cat.tabbie.sdk.metatabbie.Coat;
 import cat.tabbie.sdk.metatabbie.Home;
 import cat.tabbie.sdk.metatabbie.Metatabbie;
 import cat.tabbie.sdk.metatabbie.Parameter;
@@ -36,7 +35,6 @@ import cat.tabbie.sdk.platform.Bytes;
 import cat.tabbie.sdk.platform.Execution;
 import cat.tabbie.sdk.platform.Port;
 import cat.tabbie.sdk.registry.Registered;
-import cat.tabbie.sdk.shape.Collared;
 import cat.tabbie.sdk.shape.Shaped;
 import cat.tabbie.sdk.shape.Tracked;
 import cat.tabbie.sdk.target.Applies;
@@ -48,10 +46,10 @@ import lombok.NonNull;
  * The base of every Java Edition distribution, registered as
  * {@code minecraft-java:base}, so a declaration naming it names all of them.
  * Every Java distribution reads its versions as a {@link JavaVersion}: Mojang's
- * releases and snapshots. Its outfits say what its servers and clients wear,
- * and its shapes lay out what every Java distribution keeps in the same place:
- * its build, its server's settings and its Worlds. A server starts its jar with
- * Java, stops and holds its saving through its console, asks once for
+ * releases and snapshots. Its shapes lay out what every Java distribution keeps
+ * in the same place: its build, its server's settings and its Worlds, of which
+ * a server runs the one its {@code level-name} names. A server starts its jar
+ * with Java, stops and holds its saving through its console, asks once for
  * Minecraft's EULA, and keeps its operators.
  */
 @Catalog(JavaVersion.class)
@@ -260,7 +258,8 @@ public interface Java extends Distribution {
    * A server's settings, {@code server.properties}, kept with the Coat. The
    * server's own settings are its parameters, kept key by key, and every
    * other key stays as the file has it. Each save's settings, such as its
-   * difficulty, are its World's, written here from the World the server runs.
+   * difficulty, are its World's, written here from the World its
+   * {@code level-name} names.
    */
   @Shaped("server")
   @Tracked
@@ -309,20 +308,27 @@ public interface Java extends Distribution {
     }
 
     /**
-     * Writes the World the server runs before each start: its name as
-     * {@code level-name}, and its difficulty and game mode. They are the
-     * World's, so they never reach the Coat.
+     * Returns the World the server runs: one the Cat holds, written as its
+     * name. The player picks it, so it has no default.
      *
-     * @param outfit what the server wears
+     * @return the World
+     */
+    @Parameter("level-name")
+    World level();
+
+    /**
+     * Writes the settings of the World the server runs before each start: its
+     * difficulty and game mode. They are the World's, so they never reach the
+     * Coat.
+     *
      * @throws IOException when the file can't be written
      */
     @Start.Before
-    default void world(@NonNull ServerOutfit outfit) throws IOException {
-      World main = outfit.main();
+    default void world() throws IOException {
+      World level = level();
       SequencedMap<String, Object> keys = new LinkedHashMap<>();
-      keys.put("level-name", main.name());
-      keys.put("difficulty", main.difficulty());
-      keys.put("gamemode", main.gameMode());
+      keys.put("difficulty", level.difficulty());
+      keys.put("gamemode", level.gameMode());
       write(form().with(keys));
     }
   }
@@ -385,36 +391,20 @@ public interface Java extends Distribution {
   }
 
   /**
-   * A server's Worlds: each a folder at its root, named by its Collar.
+   * A server's Worlds: each a folder at its root, named by its World. The
+   * server runs the one its {@code level-name} names.
    */
-  @Shaped("{collar}")
+  @Shaped("{name}")
   @Applies(environments = Environment.SERVER)
-  interface Levels extends Shaped.Folders.Of<@Collared World> {
+  interface Levels extends Shaped.Folders.Of<World> {
   }
 
   /**
-   * A client's Worlds: each a folder in {@code saves/}, named by its Collar.
+   * A client's Worlds: each a folder in {@code saves/}, named by its World,
+   * and each in the game's list of saves.
    */
-  @Shaped({"saves", "{collar}"})
+  @Shaped({"saves", "{name}"})
   @Applies(environments = Environment.CLIENT)
-  interface Saves extends Shaped.Folders.Of<@Collared World> {
-  }
-
-  /**
-   * What a server wears: its main World, the one it runs.
-   *
-   * @param main the World the server runs
-   */
-  @Applies(environments = Environment.SERVER)
-  record ServerOutfit(@NonNull World main) implements Coat.Outfit {
-  }
-
-  /**
-   * What a client wears: its saves, any number of Java Worlds.
-   *
-   * @param saves the Worlds the client keeps
-   */
-  @Applies(environments = Environment.CLIENT)
-  record ClientOutfit(@NonNull List<World> saves) implements Coat.Outfit {
+  interface Saves extends Shaped.Folders.Of<World> {
   }
 }
