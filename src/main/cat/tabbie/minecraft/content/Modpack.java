@@ -18,7 +18,7 @@ import lombok.NonNull;
  * Manifest formats that download their contents, such as Modrinth's or
  * CurseForge's, need an importer rather than this artifact.
  */
-@Registered
+@Registered("minecraft:modpack")
 @Install
 @Applies(to = {"minecraft-java:vanilla", "minecraft-java:launcher", "minecraft-bedrock:base"})
 public sealed interface Modpack extends Artifact {

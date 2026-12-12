@@ -14,7 +14,7 @@ import lombok.NonNull;
  * distribution; support for one server fork does not imply support for
  * another.
  */
-@Registered
+@Registered("minecraft:plugin")
 @Applies(to = {"minecraft-java:manager", "minecraft-bedrock:manager"})
 public sealed interface Plugin extends Artifact {
 

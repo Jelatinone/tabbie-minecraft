@@ -14,7 +14,7 @@ import lombok.NonNull;
  * every World. Constructors do not inspect pack metadata or discover world
  * directories.
  */
-@Registered
+@Registered("minecraft-java:datapack")
 @Applies(to = "minecraft-java:base")
 public sealed interface Datapack extends Artifact {
 

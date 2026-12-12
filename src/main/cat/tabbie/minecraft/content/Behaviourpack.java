@@ -24,7 +24,7 @@ import lombok.NonNull;
  * that list is kept consistent with the packs present by its own form, not by
  * the install.
  */
-@Registered
+@Registered("minecraft-bedrock:behaviourpack")
 public sealed interface Behaviourpack extends Artifact {
 
   /**

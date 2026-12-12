@@ -12,7 +12,7 @@ import lombok.NonNull;
  * Java loader mod content. Compatibility is declared explicitly per
  * distribution; support for one loader does not imply support for another.
  */
-@Registered
+@Registered("minecraft-java:mod")
 @Applies(to = "minecraft-java:launcher")
 public sealed interface Mod extends Artifact {
 

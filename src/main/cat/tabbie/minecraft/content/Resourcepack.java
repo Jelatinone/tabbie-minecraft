@@ -23,7 +23,7 @@ public sealed interface Resourcepack extends Artifact {
    * Servers deliver resource packs themselves, so it installs on clients
    * alone.
    */
-  @Registered
+  @Registered("minecraft-java:resourcepack")
   @Applies(to = "minecraft-java:base", environments = CLIENT)
   sealed interface Java extends Resourcepack {
 
@@ -65,7 +65,7 @@ public sealed interface Resourcepack extends Artifact {
    * list names; that list is kept consistent with the packs present by its
    * own form, not by the install.
    */
-  @Registered
+  @Registered("minecraft-bedrock:resourcepack")
   sealed interface Bedrock extends Resourcepack {
 
     /**

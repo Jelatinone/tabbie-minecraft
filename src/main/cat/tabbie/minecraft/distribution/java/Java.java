@@ -159,8 +159,7 @@ public interface Java extends Distribution {
    * @param change the operators before and after
    * @throws IOException when a line can't be typed
    */
-  @Parameter("operators")
-  @Change.After
+  @Change.After("operators")
   @Applies(environments = Environment.SERVER)
   default void reoperate(@NonNull Change<Operators> change) throws IOException {
     retype(change.before().players(), change.after().players());
