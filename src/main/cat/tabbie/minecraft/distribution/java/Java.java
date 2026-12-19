@@ -13,7 +13,6 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import cat.tabbie.sdk.modifier.Min;
 import cat.tabbie.sdk.catalog.Catalog;
 import cat.tabbie.sdk.dialogue.Dialogue;
 import cat.tabbie.sdk.distribution.Distribution;
@@ -25,9 +24,10 @@ import cat.tabbie.sdk.failure.Refusal;
 import cat.tabbie.sdk.form.Archive;
 import cat.tabbie.sdk.form.Json;
 import cat.tabbie.sdk.form.Properties;
+import cat.tabbie.sdk.metatabbie.Document;
 import cat.tabbie.sdk.metatabbie.Home;
-import cat.tabbie.sdk.metatabbie.Metatabbie;
 import cat.tabbie.sdk.metatabbie.Parameter;
+import cat.tabbie.sdk.modifier.Min;
 import cat.tabbie.sdk.moment.Change;
 import cat.tabbie.sdk.moment.Command;
 import cat.tabbie.sdk.moment.Hook;
@@ -187,13 +187,21 @@ public interface Java extends Distribution {
   }
 
   /**
-   * That Minecraft's EULA was accepted on this machine, and when; kept in
+   * When Minecraft's EULA was accepted on this machine, if it was; kept in
    * Home, so it is asked once for every server.
-   *
-   * @param accepted when it was accepted
    */
   @Home
-  record EulaAccepted(@NonNull Instant accepted) implements Metatabbie {
+  interface EulaAccepted extends Document<Optional<Instant>> {
+
+    /**
+     * Returns when it was accepted.
+     *
+     * @return the time, empty until it is
+     */
+    @Override
+    default Optional<Instant> get() {
+      return Optional.empty();
+    }
   }
 
   /**
@@ -351,10 +359,10 @@ public interface Java extends Distribution {
      *                     can't be written
      */
     @Start.Before
-    default void agree(@NonNull Metatabbie.Document<EulaAccepted> accepted) throws IOException {
+    default void agree(@NonNull EulaAccepted accepted) throws IOException {
       if (accepted.get().isEmpty() && Dialogue.consent(
           "Do you accept Minecraft's EULA (https://aka.ms/MinecraftEULA)?").send() == Dialogue.Consent.YES) {
-        accepted.put(new EulaAccepted(Instant.now()));
+        accepted.put(Optional.of(Instant.now()));
       }
       write(form().with(Map.of("eula", accepted.get().isPresent())));
     }
@@ -366,8 +374,8 @@ public interface Java extends Distribution {
      * @return allowed when it is
      */
     @Start.Before(order = 2)
-    default Hook.Verdict accepted(@NonNull Optional<EulaAccepted> accepted) {
-      return Hook.Verdict.when(accepted.isPresent(), "The server starts only once Minecraft's EULA is accepted.");
+    default Hook.Verdict accepted(@NonNull EulaAccepted accepted) {
+      return Hook.Verdict.when(accepted.get().isPresent(), "The server starts only once Minecraft's EULA is accepted.");
     }
 
     /**

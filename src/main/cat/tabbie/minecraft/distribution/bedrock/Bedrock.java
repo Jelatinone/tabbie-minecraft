@@ -1,12 +1,12 @@
 package cat.tabbie.minecraft.distribution.bedrock;
 
 
-import cat.tabbie.sdk.modifier.Min;
 import cat.tabbie.sdk.catalog.Catalog;
 import cat.tabbie.sdk.distribution.Distribution;
 import cat.tabbie.sdk.form.Archive;
 import cat.tabbie.sdk.form.Properties;
 import cat.tabbie.sdk.metatabbie.Parameter;
+import cat.tabbie.sdk.modifier.Min;
 import cat.tabbie.sdk.moment.Install;
 import cat.tabbie.sdk.platform.Port;
 import cat.tabbie.sdk.registry.Registered;
