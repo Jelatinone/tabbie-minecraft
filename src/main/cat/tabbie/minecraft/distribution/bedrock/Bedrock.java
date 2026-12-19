@@ -1,6 +1,7 @@
 package cat.tabbie.minecraft.distribution.bedrock;
 
 
+import cat.tabbie.sdk.modifier.Min;
 import cat.tabbie.sdk.catalog.Catalog;
 import cat.tabbie.sdk.distribution.Distribution;
 import cat.tabbie.sdk.form.Archive;
@@ -93,7 +94,8 @@ public interface Bedrock extends Distribution {
      *
      * @return the most players, 10 by default
      */
-    @Parameter(value = "max-players", min = 1)
+    @Parameter("max-players")
+    @Min(1)
     default int maxPlayers() {
       return 10;
     }

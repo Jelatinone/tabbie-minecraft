@@ -13,6 +13,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import cat.tabbie.sdk.modifier.Min;
 import cat.tabbie.sdk.catalog.Catalog;
 import cat.tabbie.sdk.dialogue.Dialogue;
 import cat.tabbie.sdk.distribution.Distribution;
@@ -291,7 +292,8 @@ public interface Java extends Distribution {
      *
      * @return the most players, 20 by default
      */
-    @Parameter(value = "max-players", min = 0)
+    @Parameter("max-players")
+    @Min(0)
     default int maxPlayers() {
       return 20;
     }
