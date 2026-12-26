@@ -1,9 +1,18 @@
 package cat.tabbie.minecraft.distribution.java;
 
+import java.io.IOException;
+import java.util.Locale;
+
+import cat.tabbie.sdk.dialogue.Dialogue;
 import cat.tabbie.sdk.metatabbie.Document;
 import cat.tabbie.sdk.metatabbie.Parameter;
 import cat.tabbie.sdk.metatabbie.Patch;
+import cat.tabbie.sdk.moment.Change;
+import cat.tabbie.sdk.moment.Moment;
 import cat.tabbie.sdk.registry.Registered;
+import cat.tabbie.sdk.target.Applies;
+import cat.tabbie.sdk.target.Environment;
+import lombok.NonNull;
 
 /**
  * A Java Edition save, registered as {@code minecraft-java:world}. Java's
@@ -30,6 +39,24 @@ public interface World extends Patch {
     @Override
     default Level get() {
       return Level.EASY;
+    }
+
+    /**
+     * Types a new difficulty into a running server.
+     */
+    @Applies(environments = Environment.SERVER)
+    interface DifficultyTyping extends Difficulty, Moment<Change<Level>> {
+
+      /**
+       * Types the new difficulty.
+       *
+       * @param change the difficulty before and after
+       * @throws IOException when the line can't be typed
+       */
+      @Override
+      default void after(@NonNull Change<Level> change) throws IOException {
+        Dialogue.input(String.format("difficulty %s", change.after().name().toLowerCase(Locale.ROOT))).send();
+      }
     }
 
     /**
@@ -61,6 +88,24 @@ public interface World extends Patch {
     @Override
     default Mode get() {
       return Mode.SURVIVAL;
+    }
+
+    /**
+     * Types a new game mode for new players into a running server.
+     */
+    @Applies(environments = Environment.SERVER)
+    interface GameModeTyping extends GameMode, Moment<Change<Mode>> {
+
+      /**
+       * Types the new game mode.
+       *
+       * @param change the game mode before and after
+       * @throws IOException when the line can't be typed
+       */
+      @Override
+      default void after(@NonNull Change<Mode> change) throws IOException {
+        Dialogue.input(String.format("defaultgamemode %s", change.after().name().toLowerCase(Locale.ROOT))).send();
+      }
     }
 
     /**
