@@ -24,6 +24,7 @@ import cat.tabbie.sdk.failure.Refusal;
 import cat.tabbie.sdk.form.Archive;
 import cat.tabbie.sdk.form.Json;
 import cat.tabbie.sdk.form.Properties;
+import cat.tabbie.sdk.metatabbie.Agreement;
 import cat.tabbie.sdk.metatabbie.Document;
 import cat.tabbie.sdk.metatabbie.Home;
 import cat.tabbie.sdk.metatabbie.Parameter;
@@ -188,19 +189,19 @@ public interface Java extends Distribution {
 
   /**
    * When Minecraft's EULA was accepted on this machine, if it was; kept in
-   * Home, so it is asked once for every server.
+   * Home, so it is asked for once for every server, before its first start.
    */
   @Home
-  interface EulaAccepted extends Document<Optional<Instant>> {
+  interface EulaAccepted extends Agreement {
 
     /**
-     * Returns when it was accepted.
+     * Returns the question users answer.
      *
-     * @return the time, empty until it is
+     * @return the question, with the EULA's address
      */
     @Override
-    default Optional<Instant> get() {
-      return Optional.empty();
+    default String question() {
+      return "Do you accept Minecraft's EULA (https://aka.ms/MinecraftEULA)?";
     }
   }
 

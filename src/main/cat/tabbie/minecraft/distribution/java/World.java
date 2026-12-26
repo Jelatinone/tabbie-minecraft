@@ -1,16 +1,9 @@
 package cat.tabbie.minecraft.distribution.java;
 
-import java.io.IOException;
-import java.util.Locale;
-
-import cat.tabbie.sdk.dialogue.Dialogue;
+import cat.tabbie.sdk.metatabbie.Document;
 import cat.tabbie.sdk.metatabbie.Parameter;
 import cat.tabbie.sdk.metatabbie.Patch;
-import cat.tabbie.sdk.moment.Change;
 import cat.tabbie.sdk.registry.Registered;
-import cat.tabbie.sdk.target.Applies;
-import cat.tabbie.sdk.target.Environment;
-import lombok.NonNull;
 
 /**
  * A Java Edition save, registered as {@code minecraft-java:world}. Java's
@@ -24,68 +17,64 @@ import lombok.NonNull;
 public interface World extends Patch {
 
   /**
-   * Returns how hard the World's mobs are.
-   *
-   * @return the difficulty, easy by default
+   * How hard the World's mobs are: a parameter users set.
    */
   @Parameter("difficulty")
-  default Difficulty difficulty() {
-    return Difficulty.EASY;
+  interface Difficulty extends Document<Difficulty.Level> {
+
+    /**
+     * Returns the difficulty until users set one.
+     *
+     * @return easy
+     */
+    @Override
+    default Level get() {
+      return Level.EASY;
+    }
+
+    /**
+     * The difficulties.
+     */
+    enum Level {
+
+      PEACEFUL,
+
+      EASY,
+
+      NORMAL,
+
+      HARD
+    }
   }
 
   /**
-   * Returns the game mode new players start in.
-   *
-   * @return the game mode, survival by default
+   * The game mode new players start in: a parameter users set.
    */
   @Parameter("gamemode")
-  default GameMode gameMode() {
-    return GameMode.SURVIVAL;
-  }
+  interface GameMode extends Document<GameMode.Mode> {
 
-  /**
-   * Types a new difficulty into a running server.
-   *
-   * @param change the difficulty before and after
-   * @throws IOException when the line can't be typed
-   */
-  @Change.After("difficulty")
-  @Applies(environments = Environment.SERVER)
-  default void typeDifficulty(@NonNull Change<Difficulty> change) throws IOException {
-    Dialogue.input(String.format("difficulty %s", change.after().name().toLowerCase(Locale.ROOT))).send();
-  }
+    /**
+     * Returns the game mode until users set one.
+     *
+     * @return survival
+     */
+    @Override
+    default Mode get() {
+      return Mode.SURVIVAL;
+    }
 
-  /**
-   * Types a new game mode for new players into a running server.
-   *
-   * @param change the game mode before and after
-   * @throws IOException when the line can't be typed
-   */
-  @Change.After("gamemode")
-  @Applies(environments = Environment.SERVER)
-  default void typeGameMode(@NonNull Change<GameMode> change) throws IOException {
-    Dialogue.input(String.format("defaultgamemode %s", change.after().name().toLowerCase(Locale.ROOT))).send();
-  }
+    /**
+     * The game modes.
+     */
+    enum Mode {
 
-  enum Difficulty {
+      SURVIVAL,
 
-    PEACEFUL,
+      CREATIVE,
 
-    EASY,
+      ADVENTURE,
 
-    NORMAL,
-
-    HARD
-  }
-
-  enum GameMode {
-
-    SURVIVAL,
-
-    CREATIVE,
-
-    ADVENTURE,
-
-    SPECTATOR
+      SPECTATOR
+    }
   }
 }
