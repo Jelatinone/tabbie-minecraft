@@ -2,8 +2,8 @@ package cat.tabbie.minecraft.content;
 
 import cat.tabbie.sdk.content.Artifact;
 import cat.tabbie.sdk.form.Archive;
-import cat.tabbie.sdk.moment.Install;
 import cat.tabbie.sdk.registry.Registered;
+import cat.tabbie.sdk.shape.Install;
 import cat.tabbie.sdk.shape.Shaped;
 import cat.tabbie.sdk.target.Applies;
 import lombok.NonNull;

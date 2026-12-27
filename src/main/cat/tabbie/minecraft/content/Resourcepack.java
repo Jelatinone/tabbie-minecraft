@@ -4,8 +4,8 @@ import static cat.tabbie.sdk.target.Environment.CLIENT;
 
 import cat.tabbie.sdk.content.Artifact;
 import cat.tabbie.sdk.form.Archive;
-import cat.tabbie.sdk.moment.Install;
 import cat.tabbie.sdk.registry.Registered;
+import cat.tabbie.sdk.shape.Install;
 import cat.tabbie.sdk.shape.Shaped;
 import cat.tabbie.sdk.target.Applies;
 import lombok.NonNull;
@@ -52,11 +52,12 @@ public sealed interface Resourcepack extends Artifact {
    * own way, so a pack installs in one of three, a group each:
    * <ul>
    * <li>vanilla Bedrock and Endstone load a pack from a folder, so the pack is
-   * unpacked ({@link Unpacked});</li>
+   * unpacked ({@link UnpackedWithAnyVersion});</li>
    * <li>Nukkit-MOT and Cloudburst Server load a pack from a folder too, but
-   * read only a version written as numbers ({@link Numbered});</li>
+   * read only a version written as numbers
+   * ({@link UnpackedWithNumberedVersion});</li>
    * <li>Cloudburst Nukkit and PowerNukkitX load only archives, so the pack is
-   * placed as the archive it is ({@link Archived}).</li>
+   * placed as the archive it is ({@link ArchivedWithNumberedVersion}).</li>
    * </ul>
    * Each install shape reads the pack in the form those servers read, so a
    * pack one of them could not load, such as one whose {@link Manifest
@@ -69,10 +70,11 @@ public sealed interface Resourcepack extends Artifact {
   sealed interface Bedrock extends Resourcepack {
 
     /**
-     * Unpacked packs, on vanilla Bedrock and Endstone.
+     * Unpacked packs, whose version may be three numbers or a string, on
+     * vanilla Bedrock and Endstone.
      */
     @Applies(to = {"minecraft-bedrock:vanilla", "minecraft-bedrock:endstone"})
-    interface Unpacked {
+    interface UnpackedWithAnyVersion {
 
       /**
        * Each pack unpacked into a folder of its own, named as its file. Only
@@ -90,7 +92,7 @@ public sealed interface Resourcepack extends Artifact {
      * Cloudburst Server.
      */
     @Applies(to = {"minecraft-bedrock:cloudburst", "minecraft-bedrock:nukkit-mot"})
-    interface Numbered {
+    interface UnpackedWithNumberedVersion {
 
       /**
        * Each pack unpacked into a folder of its own, named as its file.
@@ -107,7 +109,7 @@ public sealed interface Resourcepack extends Artifact {
      * version written as numbers.
      */
     @Applies(to = {"minecraft-bedrock:cloudburst-nukkit", "minecraft-bedrock:power-nukkit"})
-    interface Archived {
+    interface ArchivedWithNumberedVersion {
 
       /**
        * Each pack as the archive it is, named as its file.

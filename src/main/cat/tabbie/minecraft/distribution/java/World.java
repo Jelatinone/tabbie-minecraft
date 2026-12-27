@@ -16,11 +16,11 @@ import lombok.NonNull;
 
 /**
  * A Java Edition save, registered as {@code minecraft-java:world}. Java's
- * distributions lay out where each one goes, and a family's shapes declared
- * {@code in = World.class}, such as each World's datapacks, are one per World.
- * It is a patch: its parameters are kept on each World, and a server
- * writes those of the World its {@code level-name} names into its
- * {@code server.properties}.
+ * distributions lay out where each one goes. A family adds to each World by
+ * extending it, so the shapes in that addition, such as each World's
+ * datapacks, are one per World. It is a patch: its parameters are kept on
+ * each World, and a server writes those of the World its {@code level-name}
+ * names into its {@code server.properties}.
  */
 @Registered("minecraft-java:world")
 public interface World extends Patch {

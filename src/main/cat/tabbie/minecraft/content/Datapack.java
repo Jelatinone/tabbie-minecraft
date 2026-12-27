@@ -3,8 +3,8 @@ package cat.tabbie.minecraft.content;
 import cat.tabbie.minecraft.distribution.java.World;
 import cat.tabbie.sdk.content.Artifact;
 import cat.tabbie.sdk.form.Archive;
-import cat.tabbie.sdk.moment.Install;
 import cat.tabbie.sdk.registry.Registered;
+import cat.tabbie.sdk.shape.Install;
 import cat.tabbie.sdk.shape.Shaped;
 import cat.tabbie.sdk.target.Applies;
 import lombok.NonNull;
@@ -19,15 +19,21 @@ import lombok.NonNull;
 public sealed interface Datapack extends Artifact {
 
   /**
-   * Each datapack in a World's {@code datapacks/}, as the zip it is, named as
-   * its file, on every Java distribution. It is laid out inside each World, so
-   * every World gets it. The game loads a zipped datapack as it is, and
-   * unpacking one wrapped in a folder of its own would bury its
-   * {@code pack.mcmeta} too deep to load.
+   * Each World, with its datapacks.
    */
-  @Install
-  @Shaped(value = {"datapacks", "{name}"}, in = World.class)
-  interface Datapacks extends Shaped.Files.Of<Archive> {
+  interface PlacedAtEachWorld extends World {
+
+    /**
+     * Each datapack in a World's {@code datapacks/}, as the zip it is, named
+     * as its file, on every Java distribution. It is laid out inside each
+     * World, so every World gets it. The game loads a zipped datapack as it
+     * is, and unpacking one wrapped in a folder of its own would bury its
+     * {@code pack.mcmeta} too deep to load.
+     */
+    @Install
+    @Shaped({"datapacks", "{name}"})
+    interface Datapacks extends Shaped.Files.Of<Archive> {
+    }
   }
 
   /**

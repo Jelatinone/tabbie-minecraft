@@ -2,8 +2,8 @@ package cat.tabbie.minecraft.content;
 
 import cat.tabbie.minecraft.distribution.bedrock.World;
 import cat.tabbie.sdk.content.Artifact;
-import cat.tabbie.sdk.moment.Install;
 import cat.tabbie.sdk.registry.Registered;
+import cat.tabbie.sdk.shape.Install;
 import cat.tabbie.sdk.shape.Shaped;
 import cat.tabbie.sdk.target.Applies;
 import lombok.NonNull;
@@ -14,10 +14,11 @@ import lombok.NonNull;
  * a group each:
  * <ul>
  * <li>vanilla Bedrock and Endstone load a behaviour pack from a World, so the
- * pack is unpacked into every World ({@link Unpacked});</li>
+ * pack is unpacked into every World ({@link UnpackedIntoEachWorld});</li>
  * <li>Nukkit-MOT loads every behaviour pack it holds for the whole Cat, from
  * one folder at its root, so the pack is unpacked there alone, once its
- * manifest is found to write its version as numbers ({@link Numbered}).</li>
+ * manifest is found to write its version as numbers
+ * ({@link UnpackedAtRoot}).</li>
  * </ul>
  * The other Bedrock servers load none, so no install applies to them. Vanilla
  * Bedrock and Endstone load a World's pack only once its pack list names it;
@@ -28,10 +29,10 @@ import lombok.NonNull;
 public sealed interface Behaviourpack extends Artifact {
 
   /**
-   * Packs unpacked into each World, on vanilla Bedrock and Endstone.
+   * Each World, with packs unpacked into it, on vanilla Bedrock and Endstone.
    */
   @Applies(to = {"minecraft-bedrock:vanilla", "minecraft-bedrock:endstone"})
-  interface Unpacked {
+  interface UnpackedIntoEachWorld extends World {
 
     /**
      * Each pack unpacked into a folder of its own in a World's
@@ -39,7 +40,7 @@ public sealed interface Behaviourpack extends Artifact {
      * World, so every World gets it.
      */
     @Install
-    @Shaped(value = {"behavior_packs", "{name}"}, in = World.class)
+    @Shaped({"behavior_packs", "{name}"})
     interface Packs extends Shaped.Folders.Of<Manifest> {
     }
   }
@@ -48,7 +49,7 @@ public sealed interface Behaviourpack extends Artifact {
    * Packs unpacked for the whole Cat, on Nukkit-MOT.
    */
   @Applies(to = "minecraft-bedrock:nukkit-mot")
-  interface Numbered {
+  interface UnpackedAtRoot {
 
     /**
      * Each pack unpacked into a folder of its own in {@code behaviour_packs/}
