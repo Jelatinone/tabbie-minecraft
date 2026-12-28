@@ -90,8 +90,8 @@ public interface Java extends Distribution {
        *
        * @return the jar
        */
-      @Require(Server.class)
-      Server server();
+      @Require(ServerExecutable.class)
+      ServerExecutable server();
 
       /**
        * Says core runs the jar.
@@ -180,16 +180,6 @@ public interface Java extends Distribution {
     @Shaped(value = "{name}", extension = "jar")
     interface ServerExecutable extends Shaped.File.Of<Archive> {
     }
-
-		/**
-		 * A client's build: the jar in {@code versions/}, named as the release's
-		 * file.
-		 */
-		@Install
-		@Shaped(value = {"versions", "{name}"}, extension = "jar")
-		@Applies(environments = Environment.CLIENT)
-		interface ClientExecutable extends Shaped.File.Of<Archive> {
-		}
 
     /**
      * A server's settings, {@code server.properties}, kept with the Coat. The
@@ -381,7 +371,15 @@ public interface Java extends Distribution {
     }
   }
 
-
+  /**
+   * A client's build: the jar in {@code versions/}, named as the release's
+   * file.
+   */
+  @Install
+  @Shaped(value = {"versions", "{name}"}, extension = "jar")
+  @Applies(environments = Environment.CLIENT)
+  interface ClientExecutable extends Shaped.File.Of<Archive> {
+  }
 
   /**
    * When Minecraft's EULA was accepted on this machine, if it was; kept in

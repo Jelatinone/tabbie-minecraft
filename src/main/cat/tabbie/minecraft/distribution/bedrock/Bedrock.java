@@ -50,7 +50,7 @@ public interface Bedrock extends Distribution {
    * What only a server has: its settings, and its Worlds.
    */
   @Applies(environments = Environment.SERVER)
-  interface Serving {
+  interface Server {
 
     /**
      * A server's settings, {@code server.properties}, kept with the Coat. The
