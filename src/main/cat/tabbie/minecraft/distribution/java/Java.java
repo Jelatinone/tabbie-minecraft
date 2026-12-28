@@ -73,8 +73,8 @@ public interface Java extends Distribution {
 
   /**
    * What only a server has, and how it runs: its jar, started with Java, and
-   * its console; its settings, EULA and operators' file; its Worlds; and the
-   * moments typing its operators in.
+   * its console; its settings, EULA, operators' file, whitelist and ban lists;
+   * its Worlds; and the moments typing its operators and whitelist in.
    */
   @Applies(environments = Environment.SERVER)
   interface Server {
@@ -235,6 +235,27 @@ public interface Java extends Distribution {
       }
 
       /**
+       * Returns whether only the players on the whitelist may join.
+       *
+       * @return whether the whitelist is on, off by default
+       */
+      @Parameter("white-list")
+      default boolean whitelist() {
+        return false;
+      }
+
+      /**
+       * Returns whether players taken off the whitelist while they play are
+       * kicked, rather than only kept out once they leave.
+       *
+       * @return whether the whitelist is enforced, not by default
+       */
+      @Parameter("enforce-whitelist")
+      default boolean enforceWhitelist() {
+        return false;
+      }
+
+      /**
        * Returns the World the server runs: one the Cat holds, written as its
        * name, with its own settings beside it. The player picks it, so it has
        * no default.
@@ -363,6 +384,95 @@ public interface Java extends Distribution {
     }
 
     /**
+     * A server's {@code whitelist.json}, where the game keeps the players it
+     * lets join while its whitelist is on. The game rewrites it whenever the
+     * whitelist changes, in the game too, so it's read rather than kept.
+     */
+    @Shaped("whitelist")
+    interface Whitelist extends Shaped.File.Of<Json> {
+
+      /**
+       * Returns the players the file lists.
+       *
+       * @return their names, none when the file doesn't exist yet
+       * @throws IOException when the file can't be read
+       */
+      default Set<String> held() throws IOException {
+        return node().state() instanceof State.File
+            ? Stream.of(form().tree())
+                .flatMap(tree -> tree.isArray() ? tree.values().stream() : Stream.empty())
+                .map(entry -> entry.path("name").asString(""))
+                .filter(player -> !player.isEmpty())
+                .collect(Collectors.toSet())
+            : Set.of();
+      }
+    }
+
+    /**
+     * Types a change of the whitelist into a running server.
+     */
+    interface WhitelistedOnChange extends Whitelisted, Moment<Change<List<String>>> {
+
+      /**
+       * Types the change.
+       *
+       * @param change the whitelist before and after
+       * @throws IOException when a line can't be typed
+       */
+      @Override
+      default void after(@NonNull Change<List<String>> change) throws IOException {
+        retype(change.after(), change.before());
+      }
+    }
+
+    /**
+     * Makes a server's whitelist the listed players, once it's up: those
+     * listed whom {@code whitelist.json} doesn't hold are added, and those it
+     * holds who aren't listed are removed.
+     */
+    interface WhitelistedOnStart extends Whitelisted, Moment<Start> {
+
+      /**
+       * Returns the server's {@code whitelist.json}.
+       *
+       * @return the file
+       */
+      @Require(Whitelist.class)
+      Whitelist whitelist();
+
+      /**
+       * Types the whitelist in, once the server is up.
+       *
+       * @param start the start
+       * @throws IOException when {@code whitelist.json} can't be read, or a
+       *                     line can't be typed
+       */
+      @Override
+      default void after(@NonNull Start start) throws IOException {
+        retype(get(), whitelist().held());
+      }
+    }
+
+    /**
+     * A server's {@code banned-players.json}: the players it keeps out, with
+     * why and until when. Bans are made in the game, so the file is what's
+     * true, and it's kept whole with the Coat.
+     */
+    @Shaped("banned-players")
+    @Tracked
+    interface BannedPlayers extends Shaped.File.Of<Json> {
+    }
+
+    /**
+     * A server's {@code banned-ips.json}: the addresses it keeps out, with why
+     * and until when, kept whole with the Coat as the players' bans are.
+     */
+    @Shaped("banned-ips")
+    @Tracked
+    interface BannedIps extends Shaped.File.Of<Json> {
+    }
+
+    /**
      * A server's Worlds: each a folder at its root, named by its World. The
      * server runs the one its {@code level-name} names.
      */
@@ -467,6 +577,80 @@ public interface Java extends Distribution {
       @Override
       public List<String> run(@NonNull List<String> operators) {
         return operators.stream().filter(each -> !each.equals(player)).toList();
+      }
+    }
+  }
+
+  /**
+   * The players who may join a server while its whitelist is on, by name, in
+   * the order they were added: a parameter users set, with the commands
+   * {@code minecraft-java:whitelist-add} and
+   * {@code minecraft-java:whitelist-remove}. Whether the whitelist is on is
+   * {@code server.properties}' own {@code white-list}.
+   */
+  @Parameter("whitelist")
+  interface Whitelisted extends Document<List<String>> {
+
+    /**
+     * Returns the whitelist until users set one.
+     *
+     * @return no one
+     */
+    @Override
+    default List<String> get() {
+      return List.of();
+    }
+
+    /**
+     * Types {@code whitelist add} for each listed player not held, then
+     * {@code whitelist remove} for each held player who isn't listed.
+     *
+     * @param whitelisted the players who are to be on the whitelist
+     * @param held        the players on it now
+     * @throws IOException when a line can't be typed
+     */
+    default void retype(@NonNull List<String> whitelisted, @NonNull Collection<String> held) throws IOException {
+      for (String player : whitelisted) {
+        if (!held.contains(player)) {
+          Dialogue.input(String.format("whitelist add %s", player)).send();
+        }
+      }
+      for (String player : held) {
+        if (!whitelisted.contains(player)) {
+          Dialogue.input(String.format("whitelist remove %s", player)).send();
+        }
+      }
+    }
+
+    /**
+     * Adds a player to the whitelist.
+     *
+     * @param player the player's name
+     */
+    @Registered("minecraft-java:whitelist-add")
+    @Help("Adds a player to the whitelist.")
+    record Add(@NonNull @Help("the player's name") String player) implements Command<List<String>> {
+
+      @Override
+      public List<String> run(@NonNull List<String> whitelisted) {
+        return whitelisted.contains(player)
+            ? whitelisted
+            : Stream.concat(whitelisted.stream(), Stream.of(player)).toList();
+      }
+    }
+
+    /**
+     * Takes a player off the whitelist.
+     *
+     * @param player the player's name
+     */
+    @Registered("minecraft-java:whitelist-remove")
+    @Help("Takes a player off the whitelist.")
+    record Remove(@NonNull @Help("the player's name") String player) implements Command<List<String>> {
+
+      @Override
+      public List<String> run(@NonNull List<String> whitelisted) {
+        return whitelisted.stream().filter(each -> !each.equals(player)).toList();
       }
     }
   }
