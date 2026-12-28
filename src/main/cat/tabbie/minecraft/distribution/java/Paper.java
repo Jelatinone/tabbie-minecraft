@@ -68,8 +68,11 @@ public interface Paper extends Manager {
   }
 
   /**
-   * Each World, with Paper's settings for it.
+   * Each World, with Paper's settings for it, on Paper and what extends it.
+   * An addition is laid out wherever what it adds to is, whatever it's
+   * written in, so its {@code @Applies} keeps it to Paper's Worlds.
    */
+  @Applies(to = "minecraft-java:paper")
   interface SettingsInEachWorld extends World {
 
     /**
