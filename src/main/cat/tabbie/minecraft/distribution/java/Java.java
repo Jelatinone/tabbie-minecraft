@@ -4,11 +4,9 @@ import java.io.IOException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Collection;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.SequencedMap;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -22,11 +20,13 @@ import cat.tabbie.sdk.form.Properties;
 import cat.tabbie.sdk.metatabbie.Agreement;
 import cat.tabbie.sdk.metatabbie.Document;
 import cat.tabbie.sdk.metatabbie.Home;
+import cat.tabbie.sdk.metatabbie.Inline;
 import cat.tabbie.sdk.metatabbie.Parameter;
 import cat.tabbie.sdk.modifier.Min;
 import cat.tabbie.sdk.moment.At;
 import cat.tabbie.sdk.moment.Change;
 import cat.tabbie.sdk.moment.Command;
+import cat.tabbie.sdk.moment.Help;
 import cat.tabbie.sdk.moment.Hold;
 import cat.tabbie.sdk.moment.Moment;
 import cat.tabbie.sdk.moment.Resume;
@@ -72,16 +72,18 @@ public interface Java extends Distribution {
   }
 
   /**
-   * How a server runs: its jar, started with Java, and its console.
+   * What only a server has, and how it runs: its jar, started with Java, and
+   * its console; its settings, EULA and operators' file; its Worlds; and the
+   * moments typing its operators in.
    */
   @Applies(environments = Environment.SERVER)
-  interface Serving {
+  interface Server {
 
     /**
      * Starts the server's jar with Java and as much heap as its memory says,
      * up once it says it's done.
      */
-    interface ServerStarting extends Java, At<Start> {
+    interface ServerOnStart extends Java, At<Start> {
 
       /**
        * Returns the server's jar.
@@ -99,15 +101,20 @@ public interface Java extends Distribution {
        */
       @Override
       default Start at(@NonNull Start start) {
-        return new Start.Running.Managed(Execution.of("java", String.format("-Xmx%dM",
-            memory().in(Bytes.Unit.MEGABYTES)), "-jar", server().node().name(), "nogui"), "Done \\(");
+        return new Start.Running.Managed(Execution.of(
+            "java",
+            "-Xmx%dM".formatted(memory().in(Bytes.Unit.MEGABYTES)),
+            "-jar",
+            server().node().name(),
+            "nogui"),
+            "Done \\(");
       }
     }
 
     /**
      * Asks the server to stop, saving its Worlds.
      */
-    interface ServerStopping extends Java, At<Stop> {
+    interface ServerOnStop extends Java, At<Stop> {
 
       /**
        * Types {@code stop}.
@@ -127,7 +134,7 @@ public interface Java extends Distribution {
      * Turns saving off and saves everything, once the server says it has, so
      * every file is safe to copy.
      */
-    interface ServerHolding extends Java, At<Hold> {
+    interface ServerOnHold extends Java, At<Hold> {
 
       /**
        * Types {@code save-off} and {@code save-all flush}, and waits for the
@@ -150,7 +157,7 @@ public interface Java extends Distribution {
     /**
      * Turns saving back on after a hold.
      */
-    interface ServerResuming extends Java, At<Resume> {
+    interface ServerOnResume extends Java, At<Resume> {
 
       /**
        * Types {@code save-on}.
@@ -165,174 +172,216 @@ public interface Java extends Distribution {
         return resume;
       }
     }
-  }
-
-  /**
-   * A server's build: the jar at its root, named as the release's file.
-   */
-  @Install
-  @Shaped(value = "{name}", extension = "jar")
-  @Applies(environments = Environment.SERVER)
-  interface Server extends Shaped.File.Of<Archive> {
-  }
-
-  /**
-   * A client's build: the jar in {@code versions/}, named as the release's
-   * file.
-   */
-  @Install
-  @Shaped(value = {"versions", "{name}"}, extension = "jar")
-  @Applies(environments = Environment.CLIENT)
-  interface Client extends Shaped.File.Of<Archive> {
-  }
-
-  /**
-   * A server's settings, {@code server.properties}, kept with the Coat. The
-   * server's own settings are its parameters, kept key by key, and every
-   * other key stays as the file has it. Each save's settings, such as its
-   * difficulty, are its World's, written here before each start from the
-   * World its {@code level-name} names.
-   */
-  @Shaped("server")
-  @Tracked
-  @Applies(environments = Environment.SERVER)
-  interface ServerProperties extends Shaped.File.Of<Properties> {
 
     /**
-     * Returns the port the server listens on, claimed on the machine before
-     * each start.
-     *
-     * @return the port, 25565 over TCP by default
+     * A server's build: the jar at its root, named as the release's file.
      */
-    @Parameter("server-port")
-    default Port port() {
-      return new Port(25565, Port.Protocol.TCP);
+    @Install
+    @Shaped(value = "{name}", extension = "jar")
+    interface ServerExecutable extends Shaped.File.Of<Archive> {
     }
 
-    /**
-     * Returns the message shown in the server list.
-     *
-     * @return the message, "A Minecraft Server" by default
-     */
-    @Parameter("motd")
-    default String motd() {
-      return "A Minecraft Server";
-    }
+		/**
+		 * A client's build: the jar in {@code versions/}, named as the release's
+		 * file.
+		 */
+		@Install
+		@Shaped(value = {"versions", "{name}"}, extension = "jar")
+		@Applies(environments = Environment.CLIENT)
+		interface ClientExecutable extends Shaped.File.Of<Archive> {
+		}
 
     /**
-     * Returns how many players may be on at once.
-     *
-     * @return the most players, 20 by default
+     * A server's settings, {@code server.properties}, kept with the Coat. The
+     * server's own settings are its parameters, kept key by key, and every
+     * other key stays as the file has it. Each save's settings, such as its
+     * difficulty, are its World's: {@code level-name} names the World, and
+     * writes its settings here beside it, as {@link Inline @Inline} says.
      */
-    @Parameter("max-players")
-    @Min(0)
-    default int maxPlayers() {
-      return 20;
-    }
-
-    /**
-     * Returns whether players are checked with Mojang's accounts.
-     *
-     * @return true, by default
-     */
-    @Parameter("online-mode")
-    default boolean onlineMode() {
-      return true;
-    }
-
-    /**
-     * Returns the World the server runs: one the Cat holds, written as its
-     * name. The player picks it, so it has no default.
-     *
-     * @return the World
-     */
-    @Parameter("level-name")
-    World level();
-
-    /**
-     * Writes the settings of the World the server runs, before each start.
-     */
-    interface SettingsStarting extends ServerProperties, Moment<Start> {
+    @Shaped("server")
+    @Tracked
+    interface ServerProperties extends Shaped.File.Of<Properties> {
 
       /**
-       * Returns the difficulty of the World {@code level-name} names.
+       * Returns the port the server listens on, claimed on the machine before
+       * each start.
        *
-       * @return the difficulty
+       * @return the port, 25565 over TCP by default
        */
-      @Require(World.Difficulty.class)
-      World.Difficulty.Level difficulty();
-
-      /**
-       * Returns the game mode of the World {@code level-name} names.
-       *
-       * @return the game mode
-       */
-      @Require(World.GameMode.class)
-      World.GameMode.Mode gameMode();
-
-      /**
-       * Writes the World's settings.
-       *
-       * @param start the start
-       * @throws IOException when the file can't be written
-       */
-      @Override
-      default void before(@NonNull Start start) throws IOException {
-        SequencedMap<String, Object> keys = new LinkedHashMap<>();
-        keys.put("difficulty", difficulty());
-        keys.put("gamemode", gameMode());
-        write(form().with(keys));
-      }
-    }
-  }
-
-  /**
-   * A server's {@code eula.txt}.
-   */
-  @Shaped(value = "eula", extension = "txt")
-  @Applies(environments = Environment.SERVER)
-  interface Eula extends Shaped.File.Of<Properties> {
-
-    /**
-     * Writes whether the EULA is accepted before each start, after the
-     * acceptance is asked for, and checks the server read it once it's up.
-     */
-    interface EulaStarting extends Eula, Moment<Start> {
-
-      /**
-       * Returns when the EULA was accepted on this machine.
-       *
-       * @return the time, or empty until it is
-       */
-      @Require(EulaAccepted.class)
-      Optional<Instant> accepted();
-
-      /**
-       * Writes whether the EULA is accepted.
-       *
-       * @param start the start
-       * @throws IOException when the file can't be written
-       */
-      @Override
-      default void before(@NonNull Start start) throws IOException {
-        write(form().with(Map.of("eula", accepted().isPresent())));
+      @Parameter("server-port")
+      default Port port() {
+        return new Port(25565, Port.Protocol.TCP);
       }
 
       /**
-       * Checks the server started with {@code eula.txt} saying the EULA is
-       * accepted.
+       * Returns the message shown in the server list.
        *
-       * @param start the start
-       * @throws IOException when the file can't be read, or doesn't say so
+       * @return the message, "A Minecraft Server" by default
        */
-      @Override
-      default void after(@NonNull Start start) throws IOException {
-        if (!form().value("eula", boolean.class).orElse(false)) {
-          throw new IOException("The server started without eula.txt saying the EULA is accepted.");
+      @Parameter("motd")
+      default String motd() {
+        return "A Minecraft Server";
+      }
+
+      /**
+       * Returns how many players may be on at once.
+       *
+       * @return the most players, 20 by default
+       */
+      @Parameter("max-players")
+      @Min(0)
+      default int maxPlayers() {
+        return 20;
+      }
+
+      /**
+       * Returns whether players are checked with Mojang's accounts.
+       *
+       * @return true, by default
+       */
+      @Parameter("online-mode")
+      default boolean onlineMode() {
+        return true;
+      }
+
+      /**
+       * Returns the World the server runs: one the Cat holds, written as its
+       * name, with its own settings beside it. The player picks it, so it has
+       * no default.
+       *
+       * @return the World
+       */
+      @Parameter("level-name")
+      @Inline
+      World level();
+
+    }
+
+    /**
+     * A server's {@code eula.txt}.
+     */
+    @Shaped(value = "eula", extension = "txt")
+    interface Eula extends Shaped.File.Of<Properties> {
+
+      /**
+       * Writes whether the EULA is accepted before each start, after the
+       * acceptance is asked for, and checks the server read it once it's up.
+       */
+      interface EulaOnStart extends Eula, Moment<Start> {
+
+        /**
+         * Returns when the EULA was accepted on this machine.
+         *
+         * @return the time, or empty until it is
+         */
+        @Require(EulaAccepted.class)
+        Optional<Instant> accepted();
+
+        /**
+         * Writes whether the EULA is accepted.
+         *
+         * @param start the start
+         * @throws IOException when the file can't be written
+         */
+        @Override
+        default void before(@NonNull Start start) throws IOException {
+          write(form().with(Map.of("eula", accepted().isPresent())));
+        }
+
+        /**
+         * Checks the server started with {@code eula.txt} saying the EULA is
+         * accepted.
+         *
+         * @param start the start
+         * @throws IOException when the file can't be read, or doesn't say so
+         */
+        @Override
+        default void after(@NonNull Start start) throws IOException {
+          if (!form().value("eula", boolean.class).orElse(false)) {
+            throw new IOException("The server started without eula.txt saying the EULA is accepted.");
+          }
         }
       }
     }
+
+    /**
+     * A server's {@code ops.json}, where the game keeps its operators.
+     */
+    @Shaped("ops")
+    interface Ops extends Shaped.File.Of<Json> {
+
+      /**
+       * Returns the players the file lists.
+       *
+       * @return their names, none when the file doesn't exist yet
+       * @throws IOException when the file can't be read
+       */
+      default Set<String> held() throws IOException {
+        return node().state() instanceof State.File
+            ? Stream.of(form().tree())
+                .flatMap(tree -> tree.isArray() ? tree.values().stream() : Stream.empty())
+                .map(entry -> entry.path("name").asString(""))
+                .filter(player -> !player.isEmpty())
+                .collect(Collectors.toSet())
+            : Set.of();
+      }
+    }
+
+    /**
+     * Types a change of the operators into a running server.
+     */
+    interface OperatorsOnChange extends Operators, Moment<Change<List<String>>> {
+
+      /**
+       * Types the change.
+       *
+       * @param change the operators before and after
+       * @throws IOException when a line can't be typed
+       */
+      @Override
+      default void after(@NonNull Change<List<String>> change) throws IOException {
+        retype(change.after(), change.before());
+      }
+    }
+
+    /**
+     * Makes a server's operators the listed ones, once it's up: those listed
+     * whom {@code ops.json} doesn't hold are made operators, and those it holds
+     * who aren't listed are no longer.
+     */
+    interface OperatorsOnStart extends Operators, Moment<Start> {
+
+      /**
+       * Returns the server's {@code ops.json}.
+       *
+       * @return the file
+       */
+      @Require(Ops.class)
+      Ops ops();
+
+      /**
+       * Types the operators in, once the server is up.
+       *
+       * @param start the start
+       * @throws IOException when {@code ops.json} can't be read, or a line
+       *                     can't be typed
+       */
+      @Override
+      default void after(@NonNull Start start) throws IOException {
+        retype(get(), ops().held());
+      }
+    }
+
+    /**
+     * A server's Worlds: each a folder at its root, named by its World. The
+     * server runs the one its {@code level-name} names.
+     */
+    @Shaped("{name}")
+    interface Levels extends Shaped.Folders.Of<World> {
+    }
   }
+
+
 
   /**
    * When Minecraft's EULA was accepted on this machine, if it was; kept in
@@ -353,34 +402,12 @@ public interface Java extends Distribution {
   }
 
   /**
-   * A server's {@code ops.json}, where the game keeps its operators.
-   */
-  @Shaped("ops")
-  @Applies(environments = Environment.SERVER)
-  interface Ops extends Shaped.File.Of<Json> {
-
-    /**
-     * Returns the players the file lists.
-     *
-     * @return their names, none when the file doesn't exist yet
-     * @throws IOException when the file can't be read
-     */
-    default Set<String> held() throws IOException {
-      return node().state() instanceof State.File
-          ? Stream.of(form().tree())
-              .flatMap(tree -> tree.isArray() ? tree.values().stream() : Stream.empty())
-              .map(entry -> entry.path("name").asString(""))
-              .filter(player -> !player.isEmpty())
-              .collect(Collectors.toSet())
-          : Set.of();
-    }
-  }
-
-  /**
-   * The players who may use every command on a server: a parameter users set.
+   * The players who may use every command on a server, by name, in the order
+   * they were made: a parameter users set, with the commands
+   * {@code minecraft-java:op} and {@code minecraft-java:deop}.
    */
   @Parameter("operators")
-  interface Operators extends Document<Operators.Players> {
+  interface Operators extends Document<List<String>> {
 
     /**
      * Returns the operators until users set some.
@@ -388,125 +415,62 @@ public interface Java extends Distribution {
      * @return none
      */
     @Override
-    default Players get() {
-      return new Players(List.of());
+    default List<String> get() {
+      return List.of();
     }
 
     /**
-     * Types a change of the operators into a running server.
-     */
-    @Applies(environments = Environment.SERVER)
-    interface OperatorsTyping extends Operators, Moment<Change<Players>> {
-
-      /**
-       * Types the change.
-       *
-       * @param change the operators before and after
-       * @throws IOException when a line can't be typed
-       */
-      @Override
-      default void after(@NonNull Change<Players> change) throws IOException {
-        change.after().retype(change.before().players());
-      }
-    }
-
-    /**
-     * Makes a server's operators the listed ones, once it's up: those listed
-     * whom {@code ops.json} doesn't hold are made operators, and those it holds
-     * who aren't listed are no longer. Operators made in the game are read
-     * back at stop once import arrives.
-     */
-    @Applies(environments = Environment.SERVER)
-    interface OperatorsStarting extends Operators, Moment<Start> {
-
-      /**
-       * Returns the server's {@code ops.json}.
-       *
-       * @return the file
-       */
-      @Require(Ops.class)
-      Ops ops();
-
-      /**
-       * Types the operators in, once the server is up.
-       *
-       * @param start the start
-       * @throws IOException when {@code ops.json} can't be read, or a line
-       *                     can't be typed
-       */
-      @Override
-      default void after(@NonNull Start start) throws IOException {
-        get().retype(ops().held());
-      }
-    }
-
-    /**
-     * The operators, by name.
+     * Types {@code op} for each operator not held, then {@code deop} for each
+     * held player who isn't an operator.
      *
-     * @param players the operators' names, in the order they were made
+     * @param operators the players who are to be operators
+     * @param held      the players who are operators now
+     * @throws IOException when a line can't be typed
      */
-    record Players(@NonNull @Parameter List<String> players) {
-
-      /**
-       * Copies the names.
-       */
-      public Players {
-        players = List.copyOf(players);
-      }
-
-      /**
-       * Makes a player an operator.
-       *
-       * @param player the player's name
-       * @return the operators, with the player
-       */
-      @Command
-      public Players op(@NonNull String player) {
-        return players.contains(player)
-            ? this
-            : new Players(Stream.concat(players.stream(), Stream.of(player)).toList());
-      }
-
-      /**
-       * Makes a player no longer an operator.
-       *
-       * @param player the player's name
-       * @return the operators, without the player
-       */
-      @Command
-      public Players deop(@NonNull String player) {
-        return new Players(players.stream().filter(each -> !each.equals(player)).toList());
-      }
-
-      /**
-       * Types {@code op} for each of these players not held, then
-       * {@code deop} for each held one not among them.
-       *
-       * @param held the players who are operators now
-       * @throws IOException when a line can't be typed
-       */
-      public void retype(@NonNull Collection<String> held) throws IOException {
-        for (String player : players) {
-          if (!held.contains(player)) {
-            Dialogue.input(String.format("op %s", player)).send();
-          }
+    default void retype(@NonNull List<String> operators, @NonNull Collection<String> held) throws IOException {
+      for (String player : operators) {
+        if (!held.contains(player)) {
+          Dialogue.input(String.format("op %s", player)).send();
         }
-        for (String player : held) {
-          if (!players.contains(player)) {
-            Dialogue.input(String.format("deop %s", player)).send();
-          }
+      }
+      for (String player : held) {
+        if (!operators.contains(player)) {
+          Dialogue.input(String.format("deop %s", player)).send();
         }
       }
     }
-  }
 
-  /**
-   * A server's Worlds: each a folder at its root, named by its World. The
-   * server runs the one its {@code level-name} names.
-   */
-  @Shaped("{name}")
-  @Applies(environments = Environment.SERVER)
-  interface Levels extends Shaped.Folders.Of<World> {
+    /**
+     * Makes a player an operator.
+     *
+     * @param player the player's name
+     */
+    @Registered("minecraft-java:op")
+    @Help("Makes a player an operator.")
+    record Op(@NonNull @Help("the player's name") String player) implements Command<List<String>> {
+
+      @Override
+      public List<String> run(@NonNull List<String> operators) {
+        return operators.contains(player)
+            ? operators
+            : Stream.concat(operators.stream(), Stream.of(player)).toList();
+      }
+    }
+
+    /**
+     * Makes a player no longer an operator.
+     *
+     * @param player the player's name
+     */
+    @Registered("minecraft-java:deop")
+    @Help("Makes a player no longer an operator.")
+    record Deop(@NonNull @Help("the player's name") String player) implements Command<List<String>> {
+
+      @Override
+      public List<String> run(@NonNull List<String> operators) {
+        return operators.stream().filter(each -> !each.equals(player)).toList();
+      }
+    }
   }
 
   /**

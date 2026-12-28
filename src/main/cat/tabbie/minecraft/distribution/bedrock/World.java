@@ -9,8 +9,9 @@ import cat.tabbie.sdk.registry.Registered;
  * Bedrock's distributions lay out where each one goes. A family adds to each
  * World by extending it, so the shapes in that addition, such as each World's
  * behaviour packs, are one per World. It is a patch: its parameters are kept
- * on each World, and a server writes them once Bedrock's servers start, in
- * phase 7.
+ * on each World, and a server writes those of the World its
+ * {@code level-name} names into its {@code server.properties}. They only hold
+ * a value, acting on no change, so they are methods, not documents.
  */
 @Registered("minecraft-bedrock:world")
 public interface World extends Patch {
@@ -21,8 +22,8 @@ public interface World extends Patch {
    * @return the difficulty, easy by default
    */
   @Parameter("difficulty")
-  default Difficulty difficulty() {
-    return Difficulty.EASY;
+  default Level difficulty() {
+    return Level.EASY;
   }
 
   /**
@@ -31,11 +32,14 @@ public interface World extends Patch {
    * @return the game mode, survival by default
    */
   @Parameter("gamemode")
-  default GameMode gameMode() {
-    return GameMode.SURVIVAL;
+  default Mode gameMode() {
+    return Mode.SURVIVAL;
   }
 
-  enum Difficulty {
+  /**
+   * The difficulties.
+   */
+  enum Level {
 
     PEACEFUL,
 
@@ -46,7 +50,10 @@ public interface World extends Patch {
     HARD
   }
 
-  enum GameMode {
+  /**
+   * The game modes.
+   */
+  enum Mode {
 
     SURVIVAL,
 

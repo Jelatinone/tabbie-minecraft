@@ -42,24 +42,6 @@ public interface World extends Patch {
     }
 
     /**
-     * Types a new difficulty into a running server.
-     */
-    @Applies(environments = Environment.SERVER)
-    interface DifficultyTyping extends Difficulty, Moment<Change<Level>> {
-
-      /**
-       * Types the new difficulty.
-       *
-       * @param change the difficulty before and after
-       * @throws IOException when the line can't be typed
-       */
-      @Override
-      default void after(@NonNull Change<Level> change) throws IOException {
-        Dialogue.input(String.format("difficulty %s", change.after().name().toLowerCase(Locale.ROOT))).send();
-      }
-    }
-
-    /**
      * The difficulties.
      */
     enum Level {
@@ -91,24 +73,6 @@ public interface World extends Patch {
     }
 
     /**
-     * Types a new game mode for new players into a running server.
-     */
-    @Applies(environments = Environment.SERVER)
-    interface GameModeTyping extends GameMode, Moment<Change<Mode>> {
-
-      /**
-       * Types the new game mode.
-       *
-       * @param change the game mode before and after
-       * @throws IOException when the line can't be typed
-       */
-      @Override
-      default void after(@NonNull Change<Mode> change) throws IOException {
-        Dialogue.input(String.format("defaultgamemode %s", change.after().name().toLowerCase(Locale.ROOT))).send();
-      }
-    }
-
-    /**
      * The game modes.
      */
     enum Mode {
@@ -120,6 +84,48 @@ public interface World extends Patch {
       ADVENTURE,
 
       SPECTATOR
+    }
+  }
+
+  /**
+   * The moments typing a World's settings into the server running it, as
+   * they change.
+   */
+  @Applies(environments = Environment.SERVER)
+  interface Server {
+
+    /**
+     * Types a new difficulty into a running server.
+     */
+    interface DifficultyOnChange extends Difficulty, Moment<Change<Difficulty.Level>> {
+
+      /**
+       * Types the new difficulty.
+       *
+       * @param change the difficulty before and after
+       * @throws IOException when the line can't be typed
+       */
+      @Override
+      default void after(@NonNull Change<Difficulty.Level> change) throws IOException {
+        Dialogue.input(String.format("difficulty %s", change.after().name().toLowerCase(Locale.ROOT))).send();
+      }
+    }
+
+    /**
+     * Types a new game mode for new players into a running server.
+     */
+    interface GameModeOnChange extends GameMode, Moment<Change<GameMode.Mode>> {
+
+      /**
+       * Types the new game mode.
+       *
+       * @param change the game mode before and after
+       * @throws IOException when the line can't be typed
+       */
+      @Override
+      default void after(@NonNull Change<GameMode.Mode> change) throws IOException {
+        Dialogue.input(String.format("defaultgamemode %s", change.after().name().toLowerCase(Locale.ROOT))).send();
+      }
     }
   }
 }
