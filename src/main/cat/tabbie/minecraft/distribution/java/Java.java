@@ -94,13 +94,16 @@ public interface Java extends Distribution {
       ServerExecutable server();
 
       /**
-       * Says core runs the jar.
+       * Says core runs the jar. A loader whose server isn't that jar redefines
+       * it, and may need to read what its installer left to say what runs.
        *
        * @param start the start
        * @return a start running the jar
+       * @throws IOException when what runs can't be told, as a redefinition's
+       *                     may not be
        */
       @Override
-      default Start at(@NonNull Start start) {
+      default Start at(@NonNull Start start) throws IOException {
         return new Start.Running.Managed(Execution.of(
             "java",
             "-Xmx%dM".formatted(memory().in(Bytes.Unit.MEGABYTES)),
