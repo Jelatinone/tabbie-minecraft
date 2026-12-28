@@ -95,12 +95,12 @@ public interface Java extends Distribution {
        * Says core runs the jar.
        *
        * @param start the start
-       * @return the start, running the jar
+       * @return a start running the jar
        */
       @Override
       default Start at(@NonNull Start start) {
-        return start.withRunning(new Start.Running.Managed(Execution.of("java", String.format("-Xmx%dM",
-            memory().in(Bytes.Unit.MEGABYTES)), "-jar", server().node().name(), "nogui"), "Done \\("));
+        return new Start.Running.Managed(Execution.of("java", String.format("-Xmx%dM",
+            memory().in(Bytes.Unit.MEGABYTES)), "-jar", server().node().name(), "nogui"), "Done \\(");
       }
     }
 
@@ -134,7 +134,7 @@ public interface Java extends Distribution {
        * save.
        *
        * @param hold the hold
-       * @return the hold, holding every file until the server resumes
+       * @return a hold holding every file until the server resumes
        * @throws IOException when a line can't be typed, or the save isn't
        *                     heard in time
        */
@@ -143,7 +143,7 @@ public interface Java extends Distribution {
         Dialogue.input("save-off").send();
         Dialogue.input("save-all flush").send();
         Dialogue.await("Saved the game", Duration.ofMinutes(1)).send();
-        return hold.withHeld(new Hold.Held.Everything());
+        return new Hold.Held.Everything();
       }
     }
 
