@@ -69,7 +69,7 @@ public interface Bedrock extends Distribution {
        * @return the name, "Dedicated Server" by default
        */
       @Parameter("server-name")
-      default String name() {
+      default String serverName() {
         return "Dedicated Server";
       }
 

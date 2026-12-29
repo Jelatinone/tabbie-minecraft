@@ -1,7 +1,7 @@
 package cat.tabbie.minecraft.distribution.java;
 
 import java.io.IOException;
-import java.util.Map;
+import java.util.Set;
 
 import cat.tabbie.sdk.catalog.Catalog;
 import cat.tabbie.sdk.form.Archive;
@@ -91,12 +91,12 @@ public interface Forge extends Launcher {
          *                     files, or several, or no Cat runs here
          */
         default String argument() throws IOException {
-          Map<String, ? extends Shaped.Folder> written = folders();
+          Set<? extends Shaped.Folder> written = folders();
           if (written.size() != 1) {
             throw new IOException(String.format(
                 "Forge's installer left %d folders of argument files, not one.", written.size()));
           }
-          return String.format("@%s/%s", written.values().iterator().next().node().address().canonical(),
+          return String.format("@%s/%s", written.iterator().next().node().address().canonical(),
               Machine.current().platform().kernel() == Platform.Kernel.WINDOWS ? "win_args.txt" : "unix_args.txt");
         }
       }
@@ -158,11 +158,11 @@ public interface Forge extends Launcher {
          * @throws IOException when the installer left no such jar, or several
          */
         default String name() throws IOException {
-          Map<String, Shaped.File.Of<Archive>> left = files();
+          Set<Shaped.File.Of<Archive>> left = files();
           if (left.size() != 1) {
             throw new IOException(String.format("Forge's installer left %d jars to start, not one.", left.size()));
           }
-          return left.values().iterator().next().node().name();
+          return left.iterator().next().node().name();
         }
       }
 
