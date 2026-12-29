@@ -64,6 +64,7 @@ public sealed class Manifest extends Json permits Manifest.Numbered, Manifest.Ar
    *                     a folder holds no manifest or several
    * @throws IOException when the file cannot be read
    */
+  @Form.Auto
   public static Manifest of(@NonNull Shape shape) throws IOException {
     if (shape instanceof Shape.Directory pack) {
       return in(pack);
@@ -197,6 +198,7 @@ public sealed class Manifest extends Json permits Manifest.Numbered, Manifest.Ar
      *                     refuses
      * @throws IOException when the file cannot be read
      */
+    @Form.Auto
     public static Numbered of(@NonNull Shape shape) throws IOException {
       if (shape instanceof Shape.Directory pack) {
         return in(pack);
@@ -267,6 +269,7 @@ public sealed class Manifest extends Json permits Manifest.Numbered, Manifest.Ar
      *                     refuses when the manifest lies deeper than one folder
      * @throws IOException when the archive cannot be read
      */
+    @Form.Auto
     public static Archived of(@NonNull Shape shape) throws IOException {
       return new Archived(Numbered.in(shape.as(Archive::of), 1));
     }

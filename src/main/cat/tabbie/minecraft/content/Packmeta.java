@@ -6,6 +6,7 @@ import java.util.List;
 
 import cat.tabbie.sdk.failure.Reason;
 import cat.tabbie.sdk.failure.Refusal;
+import cat.tabbie.sdk.form.Form;
 import cat.tabbie.sdk.form.Json;
 import cat.tabbie.sdk.tree.Shape;
 import lombok.AccessLevel;
@@ -64,6 +65,7 @@ public final class Packmeta extends Json {
    *                     its newest is older than its oldest
    * @throws IOException when the file cannot be read
    */
+  @Form.Auto
   public static Packmeta of(@NonNull Shape shape) throws IOException {
     JsonNode tree = read(shape, Packmeta.class);
     JsonNode pack = tree.path("pack");
